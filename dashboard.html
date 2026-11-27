@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doubt Radar</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --text: #1d1d1f; --muted: #6b6b70; --border: #e4e4e0;
+    --accent: #3b5bdb; --accent-2: #94a3d8; --warn: #d9480f; --grid: #ececea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141416; --card: #1d1d20; --text: #ececef; --muted: #9a9aa2; --border: #2c2c31;
+      --accent: #7c96f0; --accent-2: #4b5a8f; --warn: #ff8a4c; --grid: #2a2a2e;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141416; --card: #1d1d20; --text: #ececef; --muted: #9a9aa2; --border: #2c2c31;
+    --accent: #7c96f0; --accent-2: #4b5a8f; --warn: #ff8a4c; --grid: #2a2a2e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
+  .kpi .label { color: var(--muted); font-size: 13px; }
+  .kpi .value { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .chart { position: relative; height: 260px; }
+  ol.insights { margin: 0; padding-left: 20px; }
+  ol.insights li { margin-bottom: 8px; }
+  ol.insights b { color: var(--warn); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; white-space: nowrap; }
+  td.text { min-width: 260px; }
+  td.nowrap { white-space: nowrap; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Doubt Radar</h1>
+  <p class="sub">AI-tagged student doubts from a JEE/NEET prep app: what students get stuck on, and where replies are too slow.
+    <span class="tag" id="source"></span></p>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card" style="margin-bottom:16px">
+    <h2>What the data says</h2>
+    <ol class="insights" id="insights"></ol>
+  </section>
+
+  <section class="grid">
+    <div class="card"><h2>Top chapters by doubts</h2><div class="chart"><canvas id="chapters"></canvas></div></div>
+    <div class="card"><h2>Median first reply by doubt type (min)</h2><div class="chart"><canvas id="types"></canvas></div></div>
+    <div class="card"><h2>Doubts by hour of day</h2><div class="chart"><canvas id="hours"></canvas></div></div>
+    <div class="card"><h2>Avg rating by reply time</h2><div class="chart"><canvas id="buckets"></canvas></div></div>
+  </section>
+
+  <section class="card">
+    <h2>Latest doubts and their AI tags</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Time</th><th>Doubt</th><th>Subject</th><th>Chapter</th><th>Type</th><th>Language</th><th>Route to</th></tr></thead>
+      <tbody id="recent"></tbody>
+    </table></div>
+  </section>
+
+  <footer>Synthetic dataset of 600 doubts, built for a portfolio project. Pipeline: Claude tagging → Supabase (Postgres) → SQL → this dashboard.</footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const D = {"source": "ai", "model": "gemini-3.5-flash-lite", "kpis": {"Doubts": 600, "Resolved": "89%", "Median first reply": "40 min", "Avg rating": "3.75 / 5", "AI tutor can take": "71%"}, "insights": ["<b>Rotational Motion<\/b> alone is 16% of all doubts, about 2.8x the 8th chapter. A short revision video plus a solved-problem set here would cut the most volume.", "Night doubts (10pm–6am) wait <b>59 min<\/b> vs 37 min in the day, and 22% of doubts come in at night. An AI tutor for the night shift is the clearest win.", "Hinglish doubts are 40% of volume but get slower replies (50 vs 36 min) and lower ratings (3.55 vs 3.89). The AI tutor must answer in Hinglish.", "Ratings fall from <b>4.5<\/b> (reply under 30 min) to <b>2.32<\/b> (over 2 hrs). Speed is the main driver of satisfaction.", "<b>Content error<\/b> reports are the slowest (median 155 min) and only 65% get resolved. These need their own queue, not the teacher queue."], "chapters": [["Rotational Motion", 94], ["Organic - GOC", 48], ["Chemical Bonding", 41], ["Kinematics", 39], ["Calculus - Limits", 36], ["Genetics", 35], ["Probability", 35], ["Electrostatics", 34]], "types": [["Content error", 155, 23], ["Platform/Tech issue", 120, 43], ["Numerical", 50, 166], ["Exam strategy", 37, 33], ["Concept", 31, 335]], "hours": [14, 15, 5, 3, 4, 2, 5, 8, 16, 11, 13, 19, 14, 26, 19, 35, 41, 46, 37, 51, 70, 54, 47, 45], "buckets": [["< 30 min", 4.5], ["30–60 min", 3.81], ["1–2 hrs", 3.2], ["> 2 hrs", 2.32]], "routes": [["AI tutor", 428], ["Subject teacher", 73], ["Tech support", 43], ["Mentor", 33], ["Content team", 23]], "recent": [{"created_at": "2026-11-01 23:52", "doubt_text": "Inductive effect aur resonance dono ho toh kaun dominate karega? Example ke saath batao.", "subject": "Chemistry", "chapter": "Organic - GOC", "doubt_type": "Concept", "language": "Hinglish", "route_to": "AI tutor"}, {"created_at": "2026-11-01 23:30", "doubt_text": "Why is torque zero about the point of contact when a ball rolls without slipping?", "subject": "Physics", "chapter": "Rotational Motion", "doubt_type": "Concept", "language": "English", "route_to": "AI tutor"}, {"created_at": "2026-11-01 23:30", "doubt_text": "For projectile on an inclined plane, should I take axes along the incline? Stuck on module Q22.", "subject": "Physics", "chapter": "Kinematics", "doubt_type": "Concept", "language": "English", "route_to": "AI tutor"}, {"created_at": "2026-11-01 23:14", "doubt_text": "Bayes theorem question with 3 urns, my answer is 2/7 but the key says 4/9.", "subject": "Maths", "chapter": "Probability", "doubt_type": "Numerical", "language": "English", "route_to": "Subject teacher"}, {"created_at": "2026-11-01 22:55", "doubt_text": "Hybridisation of XeF4 kaise nikale? Lone pair count me confusion hai.", "subject": "Chemistry", "chapter": "Chemical Bonding", "doubt_type": "Concept", "language": "Hinglish", "route_to": "AI tutor"}, {"created_at": "2026-11-01 22:05", "doubt_text": "PDF notes for yesterday's class are not downloading, says file not found.", "subject": "Not academic", "chapter": "Other", "doubt_type": "Platform/Tech issue", "language": "English", "route_to": "Tech support"}, {"created_at": "2026-11-01 21:05", "doubt_text": "Rolling wale question me friction ki direction kaise decide kare? Q7 me answer ulta aa raha hai.", "subject": "Physics", "chapter": "Rotational Motion", "doubt_type": "Numerical", "language": "Hinglish", "route_to": "Subject teacher"}, {"created_at": "2026-11-01 19:24", "doubt_text": "Relative velocity me rain-man wale questions samajh nahi aa rahe, concept dobara bata do.", "subject": "Physics", "chapter": "Kinematics", "doubt_type": "Concept", "language": "Hinglish", "route_to": "AI tutor"}, {"created_at": "2026-11-01 17:54", "doubt_text": "Mock test me 120 aa rahe hai, 180+ kaise jaye? Time management problem hai.", "subject": "Not academic", "chapter": "Other", "doubt_type": "Exam strategy", "language": "Hinglish", "route_to": "Mentor"}, {"created_at": "2026-11-01 17:07", "doubt_text": "How many hours should I give to Biology daily for NEET with school going on?", "subject": "Not academic", "chapter": "Other", "doubt_type": "Exam strategy", "language": "English", "route_to": "Mentor"}, {"created_at": "2026-11-01 12:44", "doubt_text": "Test submit nahi ho raha, last 10 min me app crash ho gaya. Marks aayenge kya?", "subject": "Not academic", "chapter": "Other", "doubt_type": "Platform/Tech issue", "language": "Hinglish", "route_to": "Tech support"}, {"created_at": "2026-11-01 11:20", "doubt_text": "How to evaluate lim x->0 (sin x - x)/x^3 without L'Hospital?", "subject": "Maths", "chapter": "Calculus - Limits", "doubt_type": "Numerical", "language": "English", "route_to": "AI tutor"}]};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+
+document.getElementById("source").textContent = D.source === "ai" ? "Tags: " + D.model : "Tags: sample labels (run classify.py for AI tags)";
+for (const [k, v] of Object.entries(D.kpis)) {
+  const c = el("div", null, "card kpi"); c.append(el("div", k, "label"), el("div", v, "value"));
+  document.getElementById("kpis").append(c);
+}
+for (const s of D.insights) { const li = document.createElement("li"); li.innerHTML = s; document.getElementById("insights").append(li); }
+for (const r of D.recent) {
+  const tr = document.createElement("tr");
+  [r.created_at, r.doubt_text, r.subject, r.chapter, r.doubt_type, r.language, r.route_to].forEach((v, i) => tr.append(el("td", v, i === 1 ? "text" : i === 0 ? "nowrap" : "")));
+  document.getElementById("recent").append(tr);
+}
+
+let charts = [];
+function draw() {
+  charts.forEach(c => c.destroy());
+  const accent = css("--accent"), accent2 = css("--accent-2"), warn = css("--warn"), muted = css("--muted"), grid = css("--grid");
+  Chart.defaults.color = muted; Chart.defaults.font.family = "system-ui, sans-serif";
+  const base = (horizontal) => ({
+    responsive: true, maintainAspectRatio: false, indexAxis: horizontal ? "y" : "x",
+    plugins: { legend: { display: false } },
+    scales: { x: { grid: { color: horizontal ? grid : "transparent" } }, y: { grid: { color: horizontal ? "transparent" : grid }, beginAtZero: true } },
+  });
+  charts = [
+    new Chart(chapters, { type: "bar", options: base(true), data: {
+      labels: D.chapters.map(c => c[0]), datasets: [{ data: D.chapters.map(c => c[1]), backgroundColor: D.chapters.map((_, i) => i === 0 ? warn : accent), borderRadius: 4 }] } }),
+    new Chart(types, { type: "bar", options: base(true), data: {
+      labels: D.types.map(t => t[0]), datasets: [{ data: D.types.map(t => t[1]), backgroundColor: D.types.map(t => t[1] > 90 ? warn : accent), borderRadius: 4 }] } }),
+    new Chart(hours, { type: "bar", options: base(false), data: {
+      labels: D.hours.map((_, h) => h + ":00"), datasets: [{ data: D.hours, backgroundColor: D.hours.map((_, h) => (h >= 22 || h < 6) ? warn : accent2), borderRadius: 3 }] } }),
+    new Chart(buckets, { type: "bar", options: { ...base(false), scales: { ...base(false).scales, y: { min: 0, max: 5, grid: { color: grid } } } }, data: {
+      labels: D.buckets.map(b => b[0]), datasets: [{ data: D.buckets.map(b => b[1]), backgroundColor: accent, borderRadius: 4 }] } }),
+  ];
+}
+draw();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+</script>
+</body>
+</html>

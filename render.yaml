@@ -1,0 +1,29 @@
+# Render Blueprint: Render reads this file to create the web service.
+# Secrets (sync: false) are typed into the Render dashboard, never stored in the code.
+services:
+  - type: web
+    name: doubt-radar
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /login.html
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_STUDENT_USERNAME
+        sync: false
+      - key: DEMO_STUDENT_PASSWORD
+        sync: false
+      - key: ALLOW_SIGNUP
+        value: "0"
+      - key: MAX_QUESTIONS_PER_HOUR
+        value: "30"

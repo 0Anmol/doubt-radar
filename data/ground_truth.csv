@@ -1,0 +1,601 @@
+doubt_id,subject,chapter,doubt_type,language
+D0001,Chemistry,Organic - GOC,Concept,Hinglish
+D0002,Chemistry,Organic - GOC,Concept,English
+D0003,Biology,Genetics,Concept,English
+D0004,Physics,Rotational Motion,Concept,Hinglish
+D0005,Maths,Calculus - Limits,Numerical,English
+D0006,Chemistry,Chemical Bonding,Concept,Hinglish
+D0007,Physics,Electrostatics,Numerical,Hinglish
+D0008,Physics,Kinematics,Concept,Hinglish
+D0009,Physics,Rotational Motion,Concept,English
+D0010,Maths,Probability,Concept,Hinglish
+D0011,Physics,Rotational Motion,Concept,English
+D0012,Chemistry,Chemical Bonding,Concept,English
+D0013,Chemistry,Chemical Bonding,Concept,English
+D0014,Chemistry,Mole Concept,Numerical,Hinglish
+D0015,Not academic,Other,Platform/Tech issue,English
+D0016,Maths,Probability,Numerical,English
+D0017,Maths,Calculus - Integration,Numerical,English
+D0018,Maths,Probability,Numerical,English
+D0019,Chemistry,Chemical Bonding,Concept,Hinglish
+D0020,Maths,Calculus - Limits,Concept,Hinglish
+D0021,Maths,Calculus - Integration,Numerical,Hinglish
+D0022,Biology,Genetics,Concept,English
+D0023,Not academic,Other,Exam strategy,English
+D0024,Chemistry,Chemical Bonding,Concept,English
+D0025,Maths,Probability,Numerical,English
+D0026,Physics,Kinematics,Numerical,English
+D0027,Chemistry,Mole Concept,Numerical,Hinglish
+D0028,Physics,Electrostatics,Numerical,Hinglish
+D0029,Physics,Kinematics,Numerical,English
+D0030,Biology,Human Physiology,Concept,English
+D0031,Physics,Rotational Motion,Concept,English
+D0032,Physics,Electrostatics,Concept,English
+D0033,Chemistry,Mole Concept,Numerical,English
+D0034,Physics,Electrostatics,Numerical,Hinglish
+D0035,Biology,Genetics,Concept,English
+D0036,Biology,Genetics,Concept,English
+D0037,Chemistry,Organic - GOC,Concept,English
+D0038,Maths,Probability,Concept,Hinglish
+D0039,Biology,Genetics,Numerical,Hinglish
+D0040,Physics,Electrostatics,Concept,English
+D0041,Maths,Calculus - Limits,Numerical,English
+D0042,Chemistry,Chemical Bonding,Concept,Hinglish
+D0043,Maths,Calculus - Integration,Numerical,Hinglish
+D0044,Physics,Kinematics,Concept,Hinglish
+D0045,Physics,Rotational Motion,Concept,English
+D0046,Biology,Human Physiology,Concept,English
+D0047,Not academic,Other,Platform/Tech issue,English
+D0048,Biology,Genetics,Concept,English
+D0049,Not academic,Other,Content error,English
+D0050,Physics,Rotational Motion,Numerical,English
+D0051,Physics,Electrostatics,Concept,English
+D0052,Maths,Calculus - Limits,Numerical,English
+D0053,Biology,Genetics,Concept,English
+D0054,Physics,Kinematics,Numerical,English
+D0055,Chemistry,Mole Concept,Numerical,Hinglish
+D0056,Not academic,Other,Platform/Tech issue,English
+D0057,Not academic,Other,Platform/Tech issue,English
+D0058,Physics,Current Electricity,Numerical,English
+D0059,Chemistry,Mole Concept,Numerical,English
+D0060,Maths,Calculus - Limits,Numerical,English
+D0061,Not academic,Other,Content error,English
+D0062,Physics,Rotational Motion,Concept,Hinglish
+D0063,Not academic,Other,Content error,Hinglish
+D0064,Not academic,Other,Exam strategy,Hinglish
+D0065,Chemistry,Organic - GOC,Concept,Hinglish
+D0066,Physics,Kinematics,Numerical,English
+D0067,Not academic,Other,Platform/Tech issue,English
+D0068,Physics,Rotational Motion,Numerical,Hinglish
+D0069,Maths,Calculus - Integration,Numerical,English
+D0070,Chemistry,Organic - GOC,Concept,Hinglish
+D0071,Physics,Rotational Motion,Concept,English
+D0072,Biology,Human Physiology,Concept,English
+D0073,Maths,Probability,Numerical,English
+D0074,Chemistry,Chemical Equilibrium,Numerical,English
+D0075,Physics,Rotational Motion,Concept,English
+D0076,Chemistry,Chemical Bonding,Concept,Hinglish
+D0077,Not academic,Other,Platform/Tech issue,English
+D0078,Not academic,Other,Exam strategy,English
+D0079,Biology,Human Physiology,Concept,English
+D0080,Not academic,Other,Exam strategy,English
+D0081,Chemistry,Chemical Equilibrium,Concept,Hinglish
+D0082,Maths,Probability,Concept,Hinglish
+D0083,Physics,Electrostatics,Numerical,Hinglish
+D0084,Physics,Rotational Motion,Numerical,English
+D0085,Chemistry,Chemical Bonding,Concept,English
+D0086,Not academic,Other,Platform/Tech issue,Hinglish
+D0087,Chemistry,Organic - GOC,Concept,Hinglish
+D0088,Chemistry,Mole Concept,Numerical,English
+D0089,Physics,Electrostatics,Concept,English
+D0090,Biology,Human Physiology,Concept,English
+D0091,Chemistry,Chemical Equilibrium,Concept,Hinglish
+D0092,Not academic,Other,Platform/Tech issue,English
+D0093,Not academic,Other,Platform/Tech issue,Hinglish
+D0094,Chemistry,Chemical Bonding,Concept,English
+D0095,Maths,Probability,Concept,Hinglish
+D0096,Not academic,Other,Exam strategy,English
+D0097,Not academic,Other,Content error,Hinglish
+D0098,Chemistry,Chemical Equilibrium,Concept,Hinglish
+D0099,Chemistry,Chemical Equilibrium,Concept,Hinglish
+D0100,Physics,Kinematics,Numerical,English
+D0101,Chemistry,Chemical Bonding,Concept,Hinglish
+D0102,Physics,Rotational Motion,Concept,English
+D0103,Chemistry,Organic - GOC,Concept,Hinglish
+D0104,Biology,Genetics,Concept,English
+D0105,Maths,Calculus - Integration,Numerical,English
+D0106,Biology,Human Physiology,Concept,Hinglish
+D0107,Maths,Calculus - Integration,Numerical,Hinglish
+D0108,Physics,Rotational Motion,Numerical,Hinglish
+D0109,Physics,Rotational Motion,Concept,Hinglish
+D0110,Biology,Genetics,Concept,English
+D0111,Chemistry,Organic - GOC,Concept,English
+D0112,Physics,Rotational Motion,Numerical,Hinglish
+D0113,Physics,Rotational Motion,Concept,Hinglish
+D0114,Physics,Rotational Motion,Concept,English
+D0115,Maths,Calculus - Integration,Numerical,English
+D0116,Chemistry,Organic - GOC,Concept,English
+D0117,Not academic,Other,Exam strategy,English
+D0118,Physics,Current Electricity,Numerical,English
+D0119,Not academic,Other,Platform/Tech issue,English
+D0120,Chemistry,Chemical Equilibrium,Concept,Hinglish
+D0121,Chemistry,Chemical Bonding,Concept,Hinglish
+D0122,Chemistry,Organic - GOC,Concept,Hinglish
+D0123,Maths,Calculus - Limits,Concept,Hinglish
+D0124,Physics,Kinematics,Concept,Hinglish
+D0125,Chemistry,Chemical Equilibrium,Numerical,English
+D0126,Physics,Rotational Motion,Numerical,Hinglish
+D0127,Maths,Calculus - Integration,Numerical,Hinglish
+D0128,Chemistry,Mole Concept,Numerical,Hinglish
+D0129,Chemistry,Organic - GOC,Concept,English
+D0130,Physics,Rotational Motion,Concept,English
+D0131,Physics,Electrostatics,Numerical,Hinglish
+D0132,Maths,Calculus - Limits,Concept,Hinglish
+D0133,Biology,Human Physiology,Concept,English
+D0134,Physics,Rotational Motion,Numerical,Hinglish
+D0135,Chemistry,Mole Concept,Numerical,Hinglish
+D0136,Physics,Rotational Motion,Concept,English
+D0137,Maths,Probability,Concept,Hinglish
+D0138,Maths,Probability,Concept,Hinglish
+D0139,Physics,Rotational Motion,Concept,Hinglish
+D0140,Physics,Rotational Motion,Concept,English
+D0141,Maths,Calculus - Limits,Numerical,English
+D0142,Physics,Rotational Motion,Concept,English
+D0143,Maths,Probability,Numerical,English
+D0144,Biology,Genetics,Concept,English
+D0145,Chemistry,Organic - GOC,Concept,Hinglish
+D0146,Chemistry,Mole Concept,Numerical,English
+D0147,Physics,Electrostatics,Numerical,Hinglish
+D0148,Maths,Calculus - Integration,Numerical,English
+D0149,Maths,Calculus - Integration,Numerical,Hinglish
+D0150,Physics,Rotational Motion,Numerical,Hinglish
+D0151,Chemistry,Mole Concept,Numerical,English
+D0152,Biology,Human Physiology,Concept,Hinglish
+D0153,Biology,Genetics,Numerical,Hinglish
+D0154,Maths,Probability,Numerical,English
+D0155,Biology,Genetics,Concept,English
+D0156,Maths,Calculus - Limits,Numerical,English
+D0157,Maths,Complex Numbers,Concept,English
+D0158,Chemistry,Chemical Equilibrium,Concept,Hinglish
+D0159,Biology,Human Physiology,Concept,English
+D0160,Maths,Calculus - Limits,Numerical,English
+D0161,Physics,Rotational Motion,Concept,English
+D0162,Physics,Kinematics,Numerical,English
+D0163,Physics,Electrostatics,Concept,English
+D0164,Maths,Calculus - Limits,Numerical,English
+D0165,Chemistry,Chemical Bonding,Concept,Hinglish
+D0166,Chemistry,Organic - GOC,Concept,Hinglish
+D0167,Physics,Rotational Motion,Numerical,Hinglish
+D0168,Biology,Cell Biology,Concept,English
+D0169,Physics,Rotational Motion,Numerical,English
+D0170,Biology,Genetics,Numerical,Hinglish
+D0171,Not academic,Other,Platform/Tech issue,English
+D0172,Physics,Kinematics,Concept,Hinglish
+D0173,Biology,Genetics,Concept,English
+D0174,Physics,Rotational Motion,Concept,Hinglish
+D0175,Biology,Human Physiology,Concept,English
+D0176,Physics,Rotational Motion,Numerical,Hinglish
+D0177,Maths,Calculus - Limits,Concept,Hinglish
+D0178,Physics,Electrostatics,Numerical,Hinglish
+D0179,Physics,Rotational Motion,Concept,Hinglish
+D0180,Not academic,Other,Content error,Hinglish
+D0181,Maths,Calculus - Integration,Numerical,Hinglish
+D0182,Not academic,Other,Platform/Tech issue,English
+D0183,Physics,Rotational Motion,Numerical,English
+D0184,Chemistry,Mole Concept,Numerical,English
+D0185,Biology,Human Physiology,Concept,English
+D0186,Physics,Kinematics,Concept,Hinglish
+D0187,Not academic,Other,Content error,Hinglish
+D0188,Biology,Genetics,Numerical,Hinglish
+D0189,Chemistry,Organic - GOC,Concept,English
+D0190,Physics,Kinematics,Concept,Hinglish
+D0191,Chemistry,Chemical Bonding,Concept,English
+D0192,Physics,Rotational Motion,Concept,Hinglish
+D0193,Physics,Current Electricity,Numerical,English
+D0194,Biology,Cell Biology,Concept,English
+D0195,Biology,Cell Biology,Concept,English
+D0196,Physics,Rotational Motion,Numerical,English
+D0197,Not academic,Other,Platform/Tech issue,English
+D0198,Chemistry,Organic - GOC,Concept,English
+D0199,Maths,Calculus - Limits,Numerical,English
+D0200,Not academic,Other,Platform/Tech issue,English
+D0201,Maths,Calculus - Integration,Numerical,Hinglish
+D0202,Physics,Rotational Motion,Concept,English
+D0203,Physics,Electrostatics,Concept,English
+D0204,Chemistry,Chemical Bonding,Concept,English
+D0205,Physics,Rotational Motion,Concept,Hinglish
+D0206,Chemistry,Chemical Bonding,Concept,English
+D0207,Chemistry,Mole Concept,Numerical,English
+D0208,Biology,Genetics,Numerical,Hinglish
+D0209,Not academic,Other,Exam strategy,English
+D0210,Chemistry,Chemical Bonding,Concept,Hinglish
+D0211,Physics,Rotational Motion,Concept,English
+D0212,Physics,Kinematics,Numerical,English
+D0213,Chemistry,Mole Concept,Numerical,English
+D0214,Chemistry,Organic - GOC,Concept,Hinglish
+D0215,Not academic,Other,Exam strategy,English
+D0216,Chemistry,Chemical Bonding,Concept,Hinglish
+D0217,Chemistry,Mole Concept,Numerical,English
+D0218,Chemistry,Organic - GOC,Concept,English
+D0219,Physics,Rotational Motion,Concept,Hinglish
+D0220,Physics,Kinematics,Concept,Hinglish
+D0221,Chemistry,Chemical Bonding,Concept,English
+D0222,Maths,Calculus - Limits,Numerical,English
+D0223,Physics,Rotational Motion,Numerical,English
+D0224,Biology,Human Physiology,Concept,Hinglish
+D0225,Physics,Rotational Motion,Numerical,Hinglish
+D0226,Maths,Calculus - Integration,Numerical,English
+D0227,Physics,Kinematics,Numerical,English
+D0228,Not academic,Other,Exam strategy,English
+D0229,Physics,Rotational Motion,Concept,English
+D0230,Physics,Rotational Motion,Concept,English
+D0231,Chemistry,Chemical Equilibrium,Concept,Hinglish
+D0232,Physics,Kinematics,Concept,Hinglish
+D0233,Not academic,Other,Platform/Tech issue,Hinglish
+D0234,Maths,Complex Numbers,Concept,English
+D0235,Physics,Current Electricity,Numerical,English
+D0236,Physics,Kinematics,Concept,Hinglish
+D0237,Chemistry,Organic - GOC,Concept,English
+D0238,Chemistry,Organic - GOC,Concept,English
+D0239,Biology,Cell Biology,Concept,English
+D0240,Physics,Electrostatics,Numerical,Hinglish
+D0241,Chemistry,Chemical Equilibrium,Numerical,English
+D0242,Not academic,Other,Platform/Tech issue,English
+D0243,Not academic,Other,Content error,English
+D0244,Biology,Human Physiology,Concept,English
+D0245,Physics,Rotational Motion,Concept,Hinglish
+D0246,Physics,Kinematics,Numerical,English
+D0247,Not academic,Other,Exam strategy,English
+D0248,Maths,Calculus - Limits,Numerical,English
+D0249,Biology,Genetics,Concept,English
+D0250,Biology,Cell Biology,Concept,English
+D0251,Physics,Kinematics,Concept,Hinglish
+D0252,Physics,Kinematics,Concept,Hinglish
+D0253,Not academic,Other,Content error,Hinglish
+D0254,Physics,Electrostatics,Concept,English
+D0255,Biology,Genetics,Concept,English
+D0256,Biology,Genetics,Numerical,Hinglish
+D0257,Maths,Probability,Numerical,English
+D0258,Biology,Cell Biology,Concept,English
+D0259,Chemistry,Mole Concept,Numerical,Hinglish
+D0260,Maths,Probability,Numerical,English
+D0261,Chemistry,Organic - GOC,Concept,Hinglish
+D0262,Not academic,Other,Exam strategy,English
+D0263,Not academic,Other,Content error,Hinglish
+D0264,Not academic,Other,Exam strategy,Hinglish
+D0265,Not academic,Other,Platform/Tech issue,English
+D0266,Physics,Electrostatics,Concept,English
+D0267,Not academic,Other,Platform/Tech issue,English
+D0268,Physics,Rotational Motion,Concept,English
+D0269,Physics,Electrostatics,Numerical,Hinglish
+D0270,Maths,Probability,Numerical,English
+D0271,Physics,Rotational Motion,Numerical,Hinglish
+D0272,Biology,Human Physiology,Concept,Hinglish
+D0273,Chemistry,Chemical Bonding,Concept,English
+D0274,Maths,Calculus - Integration,Numerical,English
+D0275,Physics,Rotational Motion,Concept,Hinglish
+D0276,Physics,Electrostatics,Concept,English
+D0277,Biology,Genetics,Numerical,Hinglish
+D0278,Maths,Probability,Numerical,English
+D0279,Biology,Genetics,Concept,English
+D0280,Physics,Rotational Motion,Concept,Hinglish
+D0281,Physics,Kinematics,Numerical,English
+D0282,Chemistry,Chemical Equilibrium,Concept,Hinglish
+D0283,Biology,Genetics,Concept,English
+D0284,Chemistry,Organic - GOC,Concept,Hinglish
+D0285,Maths,Calculus - Limits,Numerical,English
+D0286,Maths,Calculus - Limits,Concept,Hinglish
+D0287,Maths,Calculus - Limits,Concept,Hinglish
+D0288,Physics,Electrostatics,Concept,English
+D0289,Chemistry,Chemical Bonding,Concept,Hinglish
+D0290,Physics,Rotational Motion,Concept,English
+D0291,Maths,Calculus - Limits,Concept,Hinglish
+D0292,Chemistry,Chemical Bonding,Concept,English
+D0293,Not academic,Other,Content error,English
+D0294,Biology,Cell Biology,Concept,English
+D0295,Maths,Calculus - Limits,Numerical,English
+D0296,Maths,Calculus - Integration,Numerical,English
+D0297,Not academic,Other,Exam strategy,English
+D0298,Maths,Probability,Numerical,English
+D0299,Chemistry,Chemical Equilibrium,Numerical,English
+D0300,Physics,Electrostatics,Concept,English
+D0301,Maths,Calculus - Limits,Numerical,English
+D0302,Not academic,Other,Platform/Tech issue,English
+D0303,Physics,Current Electricity,Numerical,English
+D0304,Chemistry,Organic - GOC,Concept,Hinglish
+D0305,Chemistry,Chemical Bonding,Concept,English
+D0306,Not academic,Other,Content error,English
+D0307,Biology,Genetics,Numerical,Hinglish
+D0308,Not academic,Other,Platform/Tech issue,Hinglish
+D0309,Chemistry,Mole Concept,Numerical,Hinglish
+D0310,Maths,Probability,Concept,Hinglish
+D0311,Chemistry,Organic - GOC,Concept,Hinglish
+D0312,Maths,Probability,Numerical,English
+D0313,Physics,Rotational Motion,Concept,English
+D0314,Maths,Calculus - Limits,Concept,Hinglish
+D0315,Chemistry,Organic - GOC,Concept,Hinglish
+D0316,Physics,Rotational Motion,Concept,English
+D0317,Not academic,Other,Content error,English
+D0318,Not academic,Other,Exam strategy,Hinglish
+D0319,Not academic,Other,Platform/Tech issue,English
+D0320,Chemistry,Chemical Bonding,Concept,English
+D0321,Maths,Complex Numbers,Concept,English
+D0322,Not academic,Other,Platform/Tech issue,English
+D0323,Physics,Rotational Motion,Numerical,Hinglish
+D0324,Biology,Human Physiology,Concept,English
+D0325,Biology,Human Physiology,Concept,Hinglish
+D0326,Physics,Kinematics,Numerical,English
+D0327,Maths,Probability,Concept,Hinglish
+D0328,Physics,Kinematics,Numerical,English
+D0329,Chemistry,Mole Concept,Numerical,English
+D0330,Maths,Probability,Numerical,English
+D0331,Chemistry,Organic - GOC,Concept,Hinglish
+D0332,Biology,Cell Biology,Concept,English
+D0333,Chemistry,Chemical Equilibrium,Concept,Hinglish
+D0334,Biology,Genetics,Concept,English
+D0335,Physics,Rotational Motion,Numerical,English
+D0336,Not academic,Other,Exam strategy,English
+D0337,Physics,Rotational Motion,Concept,Hinglish
+D0338,Biology,Human Physiology,Concept,English
+D0339,Chemistry,Organic - GOC,Concept,English
+D0340,Physics,Electrostatics,Numerical,Hinglish
+D0341,Chemistry,Chemical Bonding,Concept,English
+D0342,Maths,Calculus - Integration,Numerical,Hinglish
+D0343,Physics,Kinematics,Concept,Hinglish
+D0344,Chemistry,Organic - GOC,Concept,Hinglish
+D0345,Biology,Cell Biology,Concept,English
+D0346,Physics,Kinematics,Numerical,English
+D0347,Not academic,Other,Content error,Hinglish
+D0348,Maths,Complex Numbers,Concept,English
+D0349,Not academic,Other,Exam strategy,English
+D0350,Physics,Rotational Motion,Concept,Hinglish
+D0351,Chemistry,Organic - GOC,Concept,English
+D0352,Not academic,Other,Platform/Tech issue,Hinglish
+D0353,Physics,Rotational Motion,Numerical,Hinglish
+D0354,Not academic,Other,Platform/Tech issue,English
+D0355,Biology,Human Physiology,Concept,English
+D0356,Biology,Genetics,Numerical,Hinglish
+D0357,Physics,Kinematics,Numerical,English
+D0358,Physics,Rotational Motion,Concept,Hinglish
+D0359,Not academic,Other,Exam strategy,Hinglish
+D0360,Biology,Cell Biology,Concept,English
+D0361,Chemistry,Organic - GOC,Concept,English
+D0362,Physics,Electrostatics,Numerical,Hinglish
+D0363,Chemistry,Organic - GOC,Concept,English
+D0364,Maths,Calculus - Integration,Numerical,English
+D0365,Physics,Rotational Motion,Numerical,English
+D0366,Chemistry,Chemical Equilibrium,Numerical,English
+D0367,Physics,Kinematics,Numerical,English
+D0368,Not academic,Other,Exam strategy,Hinglish
+D0369,Chemistry,Mole Concept,Numerical,English
+D0370,Not academic,Other,Content error,English
+D0371,Physics,Electrostatics,Numerical,Hinglish
+D0372,Maths,Calculus - Integration,Numerical,Hinglish
+D0373,Physics,Electrostatics,Concept,English
+D0374,Not academic,Other,Exam strategy,English
+D0375,Physics,Rotational Motion,Concept,English
+D0376,Chemistry,Organic - GOC,Concept,Hinglish
+D0377,Maths,Calculus - Integration,Numerical,English
+D0378,Chemistry,Chemical Bonding,Concept,Hinglish
+D0379,Chemistry,Mole Concept,Numerical,English
+D0380,Chemistry,Chemical Bonding,Concept,English
+D0381,Not academic,Other,Platform/Tech issue,English
+D0382,Physics,Rotational Motion,Concept,English
+D0383,Not academic,Other,Exam strategy,Hinglish
+D0384,Chemistry,Organic - GOC,Concept,English
+D0385,Biology,Genetics,Numerical,Hinglish
+D0386,Maths,Probability,Concept,Hinglish
+D0387,Not academic,Other,Content error,Hinglish
+D0388,Not academic,Other,Content error,English
+D0389,Chemistry,Chemical Equilibrium,Numerical,English
+D0390,Physics,Electrostatics,Numerical,Hinglish
+D0391,Maths,Calculus - Integration,Numerical,Hinglish
+D0392,Not academic,Other,Content error,Hinglish
+D0393,Chemistry,Chemical Equilibrium,Concept,Hinglish
+D0394,Biology,Genetics,Concept,English
+D0395,Maths,Calculus - Integration,Numerical,English
+D0396,Maths,Calculus - Limits,Numerical,English
+D0397,Biology,Human Physiology,Concept,English
+D0398,Chemistry,Chemical Bonding,Concept,English
+D0399,Physics,Electrostatics,Numerical,Hinglish
+D0400,Chemistry,Organic - GOC,Concept,English
+D0401,Physics,Current Electricity,Numerical,English
+D0402,Maths,Probability,Numerical,English
+D0403,Physics,Electrostatics,Concept,English
+D0404,Physics,Kinematics,Concept,Hinglish
+D0405,Maths,Calculus - Integration,Numerical,English
+D0406,Chemistry,Organic - GOC,Concept,Hinglish
+D0407,Physics,Rotational Motion,Concept,Hinglish
+D0408,Physics,Rotational Motion,Numerical,Hinglish
+D0409,Biology,Genetics,Concept,English
+D0410,Maths,Calculus - Limits,Numerical,English
+D0411,Physics,Rotational Motion,Concept,English
+D0412,Biology,Genetics,Concept,English
+D0413,Chemistry,Organic - GOC,Concept,English
+D0414,Physics,Rotational Motion,Numerical,English
+D0415,Maths,Calculus - Integration,Numerical,Hinglish
+D0416,Maths,Calculus - Limits,Concept,Hinglish
+D0417,Physics,Rotational Motion,Concept,Hinglish
+D0418,Not academic,Other,Content error,Hinglish
+D0419,Biology,Genetics,Numerical,Hinglish
+D0420,Maths,Probability,Numerical,English
+D0421,Physics,Rotational Motion,Concept,Hinglish
+D0422,Chemistry,Chemical Bonding,Concept,Hinglish
+D0423,Not academic,Other,Exam strategy,English
+D0424,Physics,Rotational Motion,Concept,English
+D0425,Physics,Current Electricity,Numerical,English
+D0426,Not academic,Other,Exam strategy,English
+D0427,Physics,Electrostatics,Concept,English
+D0428,Biology,Genetics,Concept,English
+D0429,Physics,Rotational Motion,Concept,English
+D0430,Biology,Human Physiology,Concept,English
+D0431,Not academic,Other,Content error,Hinglish
+D0432,Physics,Rotational Motion,Concept,English
+D0433,Not academic,Other,Platform/Tech issue,English
+D0434,Chemistry,Mole Concept,Numerical,Hinglish
+D0435,Maths,Probability,Numerical,English
+D0436,Biology,Human Physiology,Concept,English
+D0437,Maths,Probability,Numerical,English
+D0438,Not academic,Other,Platform/Tech issue,English
+D0439,Physics,Rotational Motion,Numerical,Hinglish
+D0440,Not academic,Other,Content error,English
+D0441,Chemistry,Chemical Bonding,Concept,English
+D0442,Physics,Rotational Motion,Numerical,English
+D0443,Physics,Kinematics,Numerical,English
+D0444,Maths,Probability,Numerical,English
+D0445,Physics,Electrostatics,Numerical,Hinglish
+D0446,Physics,Kinematics,Concept,Hinglish
+D0447,Not academic,Other,Platform/Tech issue,English
+D0448,Chemistry,Mole Concept,Numerical,English
+D0449,Biology,Cell Biology,Concept,English
+D0450,Maths,Probability,Numerical,English
+D0451,Chemistry,Chemical Equilibrium,Numerical,English
+D0452,Maths,Calculus - Limits,Concept,Hinglish
+D0453,Not academic,Other,Platform/Tech issue,English
+D0454,Maths,Calculus - Integration,Numerical,Hinglish
+D0455,Chemistry,Chemical Equilibrium,Numerical,English
+D0456,Not academic,Other,Platform/Tech issue,Hinglish
+D0457,Physics,Rotational Motion,Concept,Hinglish
+D0458,Biology,Genetics,Numerical,Hinglish
+D0459,Chemistry,Chemical Bonding,Concept,Hinglish
+D0460,Not academic,Other,Platform/Tech issue,Hinglish
+D0461,Not academic,Other,Exam strategy,Hinglish
+D0462,Maths,Complex Numbers,Concept,English
+D0463,Not academic,Other,Exam strategy,Hinglish
+D0464,Physics,Rotational Motion,Numerical,English
+D0465,Maths,Probability,Numerical,English
+D0466,Chemistry,Organic - GOC,Concept,Hinglish
+D0467,Physics,Rotational Motion,Numerical,English
+D0468,Physics,Rotational Motion,Numerical,Hinglish
+D0469,Chemistry,Chemical Bonding,Concept,English
+D0470,Biology,Human Physiology,Concept,Hinglish
+D0471,Physics,Kinematics,Numerical,English
+D0472,Physics,Rotational Motion,Concept,Hinglish
+D0473,Chemistry,Organic - GOC,Concept,English
+D0474,Physics,Electrostatics,Concept,English
+D0475,Chemistry,Mole Concept,Numerical,Hinglish
+D0476,Not academic,Other,Platform/Tech issue,English
+D0477,Maths,Complex Numbers,Concept,English
+D0478,Chemistry,Chemical Equilibrium,Numerical,English
+D0479,Not academic,Other,Platform/Tech issue,English
+D0480,Chemistry,Organic - GOC,Concept,English
+D0481,Chemistry,Organic - GOC,Concept,English
+D0482,Not academic,Other,Content error,Hinglish
+D0483,Physics,Rotational Motion,Numerical,Hinglish
+D0484,Not academic,Other,Platform/Tech issue,Hinglish
+D0485,Chemistry,Mole Concept,Numerical,Hinglish
+D0486,Physics,Rotational Motion,Concept,Hinglish
+D0487,Maths,Complex Numbers,Concept,English
+D0488,Not academic,Other,Content error,Hinglish
+D0489,Maths,Calculus - Limits,Numerical,English
+D0490,Chemistry,Chemical Bonding,Concept,Hinglish
+D0491,Physics,Electrostatics,Numerical,Hinglish
+D0492,Maths,Probability,Numerical,English
+D0493,Physics,Current Electricity,Numerical,English
+D0494,Biology,Cell Biology,Concept,English
+D0495,Physics,Rotational Motion,Numerical,English
+D0496,Physics,Rotational Motion,Concept,Hinglish
+D0497,Physics,Kinematics,Numerical,English
+D0498,Chemistry,Chemical Bonding,Concept,English
+D0499,Not academic,Other,Exam strategy,English
+D0500,Chemistry,Mole Concept,Numerical,Hinglish
+D0501,Maths,Calculus - Limits,Numerical,English
+D0502,Physics,Electrostatics,Numerical,Hinglish
+D0503,Physics,Rotational Motion,Concept,English
+D0504,Physics,Rotational Motion,Concept,English
+D0505,Maths,Probability,Concept,Hinglish
+D0506,Biology,Human Physiology,Concept,English
+D0507,Chemistry,Chemical Equilibrium,Numerical,English
+D0508,Maths,Calculus - Limits,Numerical,English
+D0509,Physics,Rotational Motion,Numerical,Hinglish
+D0510,Chemistry,Mole Concept,Numerical,English
+D0511,Biology,Human Physiology,Concept,English
+D0512,Physics,Electrostatics,Concept,English
+D0513,Maths,Calculus - Limits,Numerical,English
+D0514,Chemistry,Chemical Bonding,Concept,English
+D0515,Biology,Genetics,Concept,English
+D0516,Maths,Calculus - Limits,Numerical,English
+D0517,Maths,Calculus - Integration,Numerical,English
+D0518,Physics,Rotational Motion,Numerical,English
+D0519,Chemistry,Chemical Equilibrium,Numerical,English
+D0520,Physics,Rotational Motion,Concept,Hinglish
+D0521,Physics,Rotational Motion,Numerical,English
+D0522,Maths,Calculus - Integration,Numerical,Hinglish
+D0523,Chemistry,Chemical Bonding,Concept,English
+D0524,Not academic,Other,Platform/Tech issue,Hinglish
+D0525,Chemistry,Chemical Bonding,Concept,English
+D0526,Not academic,Other,Exam strategy,English
+D0527,Not academic,Other,Exam strategy,English
+D0528,Chemistry,Organic - GOC,Concept,Hinglish
+D0529,Biology,Human Physiology,Concept,Hinglish
+D0530,Biology,Human Physiology,Concept,English
+D0531,Biology,Genetics,Numerical,Hinglish
+D0532,Maths,Probability,Concept,Hinglish
+D0533,Biology,Cell Biology,Concept,English
+D0534,Biology,Human Physiology,Concept,English
+D0535,Not academic,Other,Platform/Tech issue,Hinglish
+D0536,Physics,Electrostatics,Concept,English
+D0537,Biology,Human Physiology,Concept,Hinglish
+D0538,Chemistry,Mole Concept,Numerical,Hinglish
+D0539,Chemistry,Organic - GOC,Concept,English
+D0540,Maths,Calculus - Integration,Numerical,Hinglish
+D0541,Not academic,Other,Exam strategy,Hinglish
+D0542,Not academic,Other,Platform/Tech issue,English
+D0543,Maths,Probability,Numerical,English
+D0544,Maths,Probability,Numerical,English
+D0545,Not academic,Other,Exam strategy,English
+D0546,Physics,Kinematics,Concept,Hinglish
+D0547,Physics,Rotational Motion,Numerical,Hinglish
+D0548,Not academic,Other,Platform/Tech issue,English
+D0549,Physics,Kinematics,Numerical,English
+D0550,Maths,Calculus - Integration,Numerical,Hinglish
+D0551,Chemistry,Organic - GOC,Concept,English
+D0552,Biology,Human Physiology,Concept,English
+D0553,Chemistry,Chemical Bonding,Concept,English
+D0554,Chemistry,Organic - GOC,Concept,English
+D0555,Biology,Cell Biology,Concept,English
+D0556,Maths,Calculus - Integration,Numerical,English
+D0557,Maths,Calculus - Limits,Concept,Hinglish
+D0558,Chemistry,Organic - GOC,Concept,Hinglish
+D0559,Maths,Calculus - Limits,Numerical,English
+D0560,Chemistry,Chemical Bonding,Concept,English
+D0561,Physics,Rotational Motion,Concept,Hinglish
+D0562,Maths,Calculus - Limits,Numerical,English
+D0563,Physics,Rotational Motion,Numerical,Hinglish
+D0564,Not academic,Other,Exam strategy,Hinglish
+D0565,Chemistry,Mole Concept,Numerical,Hinglish
+D0566,Biology,Human Physiology,Concept,English
+D0567,Maths,Calculus - Limits,Numerical,English
+D0568,Not academic,Other,Exam strategy,English
+D0569,Biology,Genetics,Numerical,Hinglish
+D0570,Maths,Calculus - Integration,Numerical,Hinglish
+D0571,Chemistry,Mole Concept,Numerical,English
+D0572,Physics,Rotational Motion,Concept,Hinglish
+D0573,Not academic,Other,Platform/Tech issue,English
+D0574,Chemistry,Chemical Bonding,Concept,Hinglish
+D0575,Chemistry,Organic - GOC,Concept,English
+D0576,Physics,Kinematics,Numerical,English
+D0577,Not academic,Other,Content error,English
+D0578,Not academic,Other,Platform/Tech issue,English
+D0579,Maths,Calculus - Integration,Numerical,Hinglish
+D0580,Physics,Kinematics,Concept,Hinglish
+D0581,Physics,Rotational Motion,Concept,Hinglish
+D0582,Maths,Calculus - Limits,Numerical,English
+D0583,Not academic,Other,Platform/Tech issue,Hinglish
+D0584,Physics,Kinematics,Numerical,English
+D0585,Not academic,Other,Exam strategy,English
+D0586,Not academic,Other,Exam strategy,Hinglish
+D0587,Not academic,Other,Platform/Tech issue,English
+D0588,Chemistry,Chemical Bonding,Concept,Hinglish
+D0589,Physics,Kinematics,Concept,Hinglish
+D0590,Physics,Rotational Motion,Numerical,Hinglish
+D0591,Physics,Rotational Motion,Concept,English
+D0592,Physics,Rotational Motion,Concept,English
+D0593,Not academic,Other,Platform/Tech issue,English
+D0594,Chemistry,Organic - GOC,Concept,Hinglish
+D0595,Chemistry,Chemical Bonding,Concept,Hinglish
+D0596,Maths,Probability,Numerical,English
+D0597,Physics,Kinematics,Numerical,English
+D0598,Physics,Rotational Motion,Concept,English
+D0599,Chemistry,Organic - GOC,Concept,Hinglish
+D0600,Chemistry,Organic - GOC,Concept,Hinglish

@@ -1,0 +1,6 @@
+doubt_type,doubts,median_min,p90_min,resolved_pct
+Content error,23,155.0,291.0,65.2
+Platform/Tech issue,43,120.0,238.0,44.2
+Numerical,166,50.0,100.0,90.4
+Exam strategy,33,37.0,78.0,90.9
+Concept,335,31.0,70.0,94.9

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doubt Radar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23141724' stroke='%237c8aff' stroke-width='2'/%3E%3Cpath d='M16 16L16 3A13 13 0 0 1 27 10Z' fill='%237c8aff'/%3E%3Ccircle cx='22' cy='9' r='2.2' fill='%2322d3ee'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>
+  // Set the theme before the first paint so the page never flashes the wrong colours
+  try {
+    var t = localStorage.getItem("dr-theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+</head>
+<body class="booting">
+<div class="shell">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="radar-logo" aria-hidden="true"><span class="sweep"></span><span class="blip b1"></span><span class="blip b2"></span></div>
+      <div>
+        <div class="brand-name">Doubt Radar</div>
+        <div class="brand-sub">AI doubt triage</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a href="#ask" data-page="ask">
+        <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/><path d="M9 10h6M9 13.5h4"/></svg><span>Ask a doubt</span></a>
+      <div class="nav-label admin-only">Admin</div>
+      <a href="#overview" data-page="overview" class="admin-only">
+        <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/></svg><span>Overview</span></a>
+      <a href="#doubts" data-page="doubts" class="admin-only">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Doubts</span></a>
+      <a href="#triage" data-page="triage" class="admin-only">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/></svg><span>Live triage</span></a>
+      <a href="#quality" data-page="quality" class="admin-only">
+        <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>AI quality &amp; SQL</span></a>
+      <a href="#users" data-page="users" class="admin-only">
+        <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14a6 6 0 014 6"/></svg><span>Users &amp; history</span></a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="me" id="me">
+        <div class="av" id="me-av">?</div>
+        <div class="who"><b id="me-name">…</b><span id="me-role"></span></div>
+        <button id="logout-btn" aria-label="Log out" title="Log out"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg></button>
+      </div>
+      <div class="status" id="status"><span class="dot"></span><span id="status-text">Checking AI…</span></div>
+      <button class="theme-btn" id="theme-btn" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- ASK A DOUBT (student chat) -->
+    <section class="page page-chat" id="page-ask">
+      <div class="chat">
+        <div class="chat-scroll" id="chat-scroll">
+          <div class="chat-empty" id="chat-empty">
+            <div class="hero-radar" aria-hidden="true"><span class="sweep"></span><span class="blip b1"></span><span class="blip b2"></span><span class="blip b3"></span></div>
+            <h1 class="hero-title">Stuck on something? <span class="grad">Ask your doubt.</span></h1>
+            <p class="lede">Physics, Chemistry, Maths or Biology, in English or Hinglish. The AI tutor explains step by step and sends anything it can't solve to the right team.</p>
+            <div class="starters" id="starters"></div>
+          </div>
+          <div class="messages" id="messages"></div>
+        </div>
+        <form class="composer" id="composer">
+          <textarea id="ask-input" rows="1" maxlength="1000" placeholder="Type your doubt in English or Hinglish…" aria-label="Your doubt"></textarea>
+          <button type="submit" class="send" id="send-btn" aria-label="Send">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </form>
+        <p class="composer-hint" id="composer-hint">Enter to send · Shift + Enter for a new line</p>
+      </div>
+    </section>
+
+    <!-- OVERVIEW -->
+    <section class="page" id="page-overview">
+      <header class="page-head">
+        <div>
+          <h1>Overview</h1>
+          <p class="lede">What students get stuck on, and where replies are too slow.</p>
+        </div>
+        <div class="segmented" id="batch-filter" role="tablist" aria-label="Filter by batch"></div>
+      </header>
+
+      <div class="kpis" id="kpis"></div>
+
+      <div class="card insights-card reveal">
+        <div class="card-head"><h2>What the data says</h2><span class="chip" id="tag-source"></span></div>
+        <ol class="insights" id="insights"></ol>
+      </div>
+
+      <div class="grid-2">
+        <div class="card reveal"><h2>Top chapters by doubts</h2><div class="chart"><canvas id="c-chapters"></canvas></div></div>
+        <div class="card reveal"><h2>Median first reply by doubt type</h2><div class="chart"><canvas id="c-types"></canvas></div></div>
+        <div class="card reveal"><h2>Doubts by hour of day <span class="legend"><i class="sw warn"></i>night</span></h2><div class="chart"><canvas id="c-hours"></canvas></div></div>
+        <div class="card reveal"><h2>Who should answer</h2><div class="chart"><canvas id="c-routes"></canvas></div></div>
+      </div>
+    </section>
+
+    <!-- DOUBTS -->
+    <section class="page" id="page-doubts">
+      <header class="page-head">
+        <div>
+          <h1>Doubts</h1>
+          <p class="lede">Every doubt with its AI tags. Click one for details.</p>
+        </div>
+      </header>
+      <div class="toolbar card">
+        <label class="search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="Search doubts, e.g. torque, kaise, answer key…">
+        </label>
+        <select id="f-subject"></select>
+        <select id="f-type"></select>
+        <select id="f-language"></select>
+        <select id="f-route"></select>
+      </div>
+      <div class="result-count" id="count"></div>
+      <div class="card table-card">
+        <div class="table-wrap">
+          <table class="doubt-table">
+            <thead><tr><th>Doubt</th><th>Chapter</th><th>Type</th><th>Language</th><th>Route</th><th class="num">Reply</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="pager"><button id="prev">← Prev</button><span id="page-info"></span><button id="next">Next →</button></div>
+      </div>
+    </section>
+
+    <!-- LIVE TRIAGE -->
+    <section class="page" id="page-triage">
+      <header class="page-head">
+        <div>
+          <h1>Live triage</h1>
+          <p class="lede">Type any student doubt. The AI tags it and decides who should answer.</p>
+        </div>
+      </header>
+      <div class="grid-triage">
+        <div class="card">
+          <h2>Student doubt</h2>
+          <textarea id="doubt-input" rows="6" maxlength="1000" placeholder="e.g. Sir rolling motion me friction ki direction kaise decide kare?"></textarea>
+          <div class="examples-label">Try an example</div>
+          <div class="examples" id="examples"></div>
+          <button class="primary" id="tag-btn"><span>Tag with AI</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          <p class="hint" id="triage-hint"></p>
+        </div>
+        <div class="card result-card" id="result">
+          <div class="radar-big" id="radar" aria-hidden="true">
+            <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+            <div class="sweep-big"></div>
+            <span class="blip-big"></span>
+          </div>
+          <p class="result-empty" id="result-empty">Results appear here.</p>
+          <div class="tags" id="tags"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUALITY & SQL -->
+    <section class="page" id="page-quality">
+      <header class="page-head">
+        <div>
+          <h1>AI quality &amp; SQL</h1>
+          <p class="lede">How accurate the AI is, how one prompt change improved it, and the SQL behind the dashboard.</p>
+        </div>
+      </header>
+      <div class="grid-2">
+        <div class="card reveal">
+          <div class="card-head"><h2>Accuracy: prompt v1 → v2</h2><span class="chip" id="eval-model"></span></div>
+          <div id="acc-bars" class="acc-bars"></div>
+          <div class="acc-legend"><span><i class="sw v1"></i>Prompt v1</span><span><i class="sw v2"></i>Prompt v2</span></div>
+        </div>
+        <div class="card reveal">
+          <h2>Where the AI still disagrees</h2>
+          <ul class="mistakes" id="mistakes"></ul>
+        </div>
+      </div>
+      <div class="card sql-card reveal">
+        <h2>SQL analysis <span class="muted">· runs on Supabase (Postgres)</span></h2>
+        <div class="sql-layout">
+          <ul class="sql-list" id="sql-list"></ul>
+          <div class="sql-detail">
+            <pre class="code" id="sql-code"></pre>
+            <div class="table-wrap"><table class="sql-table" id="sql-table"></table></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- USERS & HISTORY (admin) -->
+    <section class="page" id="page-users">
+      <header class="page-head">
+        <div>
+          <h1>Users &amp; history</h1>
+          <p class="lede">Everyone who uses the tutor. Click a user to read their full chat history.</p>
+        </div>
+      </header>
+      <div class="users-layout">
+        <div class="card reveal">
+          <div class="card-head"><h2>Accounts</h2><span class="chip" id="user-count"></span></div>
+          <div class="user-list" id="user-list"></div>
+          <form class="new-user" id="new-user" autocomplete="off">
+            <input id="nu-name" placeholder="Username" maxlength="32" aria-label="New username">
+            <input id="nu-pass" type="password" placeholder="Password (8+)" maxlength="200" autocomplete="new-password" aria-label="New password">
+            <select id="nu-role" aria-label="Role"><option value="student">Student</option><option value="admin">Admin</option></select>
+            <button type="submit">Add</button>
+          </form>
+          <p class="new-user-msg" id="nu-msg"></p>
+        </div>
+        <div class="card reveal">
+          <div class="history-head"><h2 id="history-title">Chat history</h2><div class="stats-row" id="history-stats"></div></div>
+          <div class="history" id="history"><p class="empty-note">Select a user to see their questions and the AI's answers.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Detail drawer -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <button class="close" id="drawer-close" aria-label="Close">×</button>
+  <div id="drawer-body"></div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

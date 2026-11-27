@@ -1,0 +1,4 @@
+google-genai>=2.33
+anthropic>=2.14
+pydantic>=2
+duckdb>=1.0
