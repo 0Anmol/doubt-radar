@@ -437,6 +437,10 @@ textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(124, 13
 }
 .attach:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
 .attach:disabled { opacity: .4; cursor: default; }
+.attach .icon-plus { stroke-width: 2.2; stroke-linecap: round; }
+.attach.desktop .icon-camera, .attach:not(.desktop) .icon-plus { display: none; }
+.attach.desktop[aria-expanded="true"] .icon-plus { transform: rotate(45deg); }
+.attach .icon-plus { transition: transform .2s; }
 .attach svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 .attach-preview {
   display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 8px 10px; border-radius: 14px;
@@ -447,6 +451,32 @@ textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(124, 13
 .attach-info { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; }
 .attach-info span { color: var(--muted); font-size: 12px; }
 .attach-remove { width: 30px; height: 30px; border-radius: 9px; border: 0; background: var(--panel-2); color: var(--text); font-size: 18px; cursor: pointer; }
+.composer { position: relative; }
+.attach-menu {
+  position: absolute; left: 8px; bottom: calc(100% + 8px); z-index: 20; min-width: 270px; padding: 6px; border-radius: 14px;
+  background: var(--panel-solid); border: 1px solid var(--border-strong); box-shadow: var(--shadow); animation: fadeUp .18s ease both;
+}
+.attach-menu[hidden] { display: none; }
+.attach-menu button {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer;
+}
+.attach-menu button:hover, .attach-menu button:focus-visible { background: var(--panel-2); outline: none; }
+.attach-menu span { display: flex; flex-direction: column; }
+.attach-menu small { color: var(--muted); font-size: 12px; }
+.cam { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(5, 7, 12, .72); backdrop-filter: blur(6px); }
+.cam[hidden] { display: none; }
+.cam-box { width: min(720px, 100%); padding: 14px; border-radius: 18px; background: var(--panel-solid); border: 1px solid var(--border-strong); box-shadow: var(--shadow); }
+.cam-view { position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: #000; }
+.cam-view video { width: 100%; height: 100%; object-fit: contain; }
+.cam-msg { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #e9ebf3; font-size: 14px; line-height: 1.5; }
+.cam-msg:empty { display: none; }
+.cam-tip { margin: 10px 2px; color: var(--muted); font-size: 12.5px; }
+.cam-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.cam-actions button { padding: 9px 18px; border-radius: 11px; font: inherit; font-size: 14px; cursor: pointer; }
+.cam-cancel { border: 1px solid var(--border-strong); background: var(--panel-2); color: var(--text); }
+.cam-snap { border: 0; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+.cam-snap:disabled { opacity: .4; cursor: default; }
 .composer.dragging { border-color: var(--accent); border-style: dashed; }
 .msg.user .stack { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: min(78%, 560px); }
 .msg.user .stack .bubble { max-width: 100%; }

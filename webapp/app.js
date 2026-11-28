@@ -421,6 +421,47 @@ async function attachPhoto(file) {
   $("#ask-input").focus();
 }
 
+// ---------- Webcam ----------
+let camStream = null;
+async function openCamera() {
+  if (!photosOn || chatBusy) return;
+  const msg = $("#cam-msg"), video = $("#cam-video");
+  msg.textContent = "Starting camera… If your browser asks, click Allow.";
+  $("#cam-snap").disabled = true;
+  $("#cam").hidden = false;
+  try {
+    // Rear camera on phones; on a laptop this is simply the webcam
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    if ($("#cam").hidden) return closeCamera();  // closed while waiting for permission
+    video.srcObject = camStream;
+    await video.play().catch(() => {});
+    msg.textContent = "";
+    $("#cam-snap").disabled = false;
+    $("#cam-snap").focus();
+  } catch (e) {
+    msg.textContent =
+      e.name === "NotAllowedError" ? "Camera permission is blocked. Click the camera or lock icon in the address bar, allow the camera, and try again. Or close this and upload an image instead." :
+      e.name === "NotFoundError" || e.name === "OverconstrainedError" ? "No camera found on this device. Close this and upload an image, or paste a screenshot with Ctrl+V." :
+      e.name === "NotReadableError" ? "The camera is being used by another app (Zoom, Meet…). Close that app and try again." :
+      "Couldn't start the camera. Close this and upload an image instead.";
+  }
+}
+
+function closeCamera() {
+  if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
+  $("#cam-video").srcObject = null;
+  $("#cam").hidden = true;
+}
+
+function snapPhoto() {
+  const video = $("#cam-video");
+  if (!video.videoWidth) return;
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+  canvas.getContext("2d").drawImage(video, 0, 0);
+  canvas.toBlob((blob) => { closeCamera(); if (blob) attachPhoto(blob); }, "image/jpeg", 0.92);
+}
+
 function clearPhoto() {
   pendingPhoto = null;
   $("#attach-preview").hidden = true;
@@ -549,8 +590,49 @@ function initChat() {
   onEnter(input, send);
   $("#composer").addEventListener("submit", (e) => { e.preventDefault(); send(); });
 
-  // Photo doubts: button / camera, paste a screenshot, or drag and drop
-  $("#attach-btn").addEventListener("click", () => $("#attach-input").click());
+  // Photo doubts: webcam, file upload, paste a screenshot, or drag and drop.
+  // A plain <input type=file> only offers the camera on phones; on a PC it just opens a file dialog,
+  // so the button opens a small menu with a real webcam option (getUserMedia, needs HTTPS or localhost).
+  const menu = $("#attach-menu");
+  const canWebcam = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  // Laptops/PCs (mouse or trackpad) get a "+" for uploading files, with "Upload" listed first.
+  // Phones/tablets (touch only) keep the camera button, with "Take a photo" first.
+  const touchOnly = matchMedia("(hover: none) and (pointer: coarse)");
+  const setDevice = () => {
+    const desktop = !touchOnly.matches, btn = $("#attach-btn");
+    btn.classList.toggle("desktop", desktop);
+    const label = desktop ? "Upload a file (image of your question)" : "Attach a photo of the question";
+    btn.setAttribute("aria-label", label); btn.title = label;
+    const cam = $("#menu-camera"), up = $("#menu-upload");
+    cam.querySelector("span").firstChild.textContent = desktop ? "Take a photo with webcam" : "Take a photo";
+    cam.querySelector("small").textContent = desktop ? "Use your laptop camera" : "Use your phone camera";
+    up.querySelector("span").firstChild.textContent = desktop ? "Upload a file" : "Upload an image";
+    up.querySelector("small").textContent = desktop ? "JPG, PNG or WebP from your computer · or paste a screenshot (Ctrl+V)" : "From your gallery";
+    if (desktop) menu.prepend(up); else menu.prepend(cam);
+    input.placeholder = desktop ? "Type your doubt, or press + to upload a photo of the question…" : "Type or snap your doubt…";
+    $("#composer-hint").textContent = desktop
+      ? "Enter to send · Shift + Enter for a new line · + to upload, or paste/drop an image"
+      : "Tap 📷 to send a photo of your question";
+  };
+  setDevice();
+  touchOnly.addEventListener("change", setDevice);
+  const firstItem = () => menu.querySelector("button");
+  const closeMenu = () => { menu.hidden = true; $("#attach-btn").setAttribute("aria-expanded", "false"); };
+  $("#attach-btn").setAttribute("aria-haspopup", "menu");
+  $("#attach-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!canWebcam) return $("#attach-input").click();
+    menu.hidden = !menu.hidden;
+    $("#attach-btn").setAttribute("aria-expanded", String(!menu.hidden));
+    if (!menu.hidden) firstItem().focus();
+  });
+  document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeMenu(); closeCamera(); } });
+  $("#menu-upload").addEventListener("click", () => { closeMenu(); $("#attach-input").click(); });
+  $("#menu-camera").addEventListener("click", () => { closeMenu(); openCamera(); });
+  $("#cam-cancel").addEventListener("click", closeCamera);
+  $("#cam-snap").addEventListener("click", snapPhoto);
+  $("#cam").addEventListener("click", (e) => { if (e.target.id === "cam") closeCamera(); });
   $("#attach-input").addEventListener("change", (e) => attachPhoto(e.target.files[0]));
   $("#attach-remove").addEventListener("click", clearPhoto);
   input.addEventListener("paste", (e) => {

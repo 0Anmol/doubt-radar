@@ -76,9 +76,15 @@
         </div>
         <form class="composer" id="composer">
           <button type="button" class="attach" id="attach-btn" aria-label="Attach a photo of the question" title="Attach a photo of the question">
-            <svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 012-2h2l1.5-2h5L16 6h2a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            <!-- Phones and tablets: camera. Laptops/PCs: plus (upload files). Picked in app.js -->
+            <svg class="icon-camera" viewBox="0 0 24 24"><path d="M4 8a2 2 0 012-2h2l1.5-2h5L16 6h2a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            <svg class="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
           </button>
           <input type="file" id="attach-input" accept="image/*" hidden>
+          <div class="attach-menu" id="attach-menu" role="menu" hidden>
+            <button type="button" role="menuitem" id="menu-camera">📷 <span>Take a photo<small>Use your phone camera</small></span></button>
+            <button type="button" role="menuitem" id="menu-upload">🖼️ <span>Upload an image<small>From your gallery</small></span></button>
+          </div>
           <textarea id="ask-input" rows="1" maxlength="1000" placeholder="Type your doubt, or attach a photo of the question…" aria-label="Your doubt"></textarea>
           <button type="submit" class="send" id="send-btn" aria-label="Send">
             <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -240,5 +246,16 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="app.js"></script>
+  <!-- Webcam capture for photo doubts -->
+  <div class="cam" id="cam" role="dialog" aria-modal="true" aria-label="Take a photo of your question" hidden>
+    <div class="cam-box">
+      <div class="cam-view"><video id="cam-video" autoplay playsinline muted></video><p class="cam-msg" id="cam-msg">Starting camera…</p></div>
+      <p class="cam-tip">Hold the question flat, fill the frame, and make sure it's well lit.</p>
+      <div class="cam-actions">
+        <button type="button" class="cam-cancel" id="cam-cancel">Cancel</button>
+        <button type="button" class="cam-snap" id="cam-snap" disabled>Capture</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
