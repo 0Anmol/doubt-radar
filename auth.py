@@ -74,6 +74,9 @@ def _create_tables(con):
         );
         create index if not exists chats_user_idx on chats (user_id, created_at);
     """)
+    # Photo doubts (added later): older databases get the column added in place
+    if "image" not in [r[1] for r in con.execute("pragma table_info(chats)")]:
+        con.execute("alter table chats add column image text")  # file name in data/uploads, or null
     con.commit()
 
 
@@ -191,11 +194,39 @@ def public_user(row):
 
 
 # ---------- Chats ----------
-def save_chat(user_id, question, answer, tags, model, seconds) -> int:
+UPLOADS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "uploads")
+IMAGE_EXT = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+IMAGE_MIME = {v: k for k, v in IMAGE_EXT.items()}
+
+
+def save_image(data: bytes, mime: str) -> str:
+    """Store a photo under a random name (never the user's file name). Returns the name."""
+    os.makedirs(UPLOADS, exist_ok=True)
+    name = secrets.token_hex(16) + IMAGE_EXT[mime]
+    with open(os.path.join(UPLOADS, name), "wb") as f:
+        f.write(data)
+    return name
+
+
+def chat_image(chat_id, user_id=None):
+    """(path, mime) of a chat's photo. With user_id, only if that user owns the chat (admins pass None)."""
     with db() as con:
-        cur = con.execute("""insert into chats (user_id, created_at, question, answer, tags, model, seconds)
-                             values (?, ?, ?, ?, ?, ?, ?)""",
-                          (user_id, int(time.time()), question, answer, json.dumps(tags), model, seconds))
+        sql, args = "select image from chats where id = ?", [chat_id]
+        if user_id is not None:
+            sql, args = sql + " and user_id = ?", args + [user_id]
+        row = con.execute(sql, args).fetchone()
+    if not row or not row["image"]:
+        return None
+    name = os.path.basename(row["image"])
+    path = os.path.join(UPLOADS, name)
+    return (path, IMAGE_MIME.get(os.path.splitext(name)[1])) if os.path.exists(path) else None
+
+
+def save_chat(user_id, question, answer, tags, model, seconds, image=None) -> int:
+    with db() as con:
+        cur = con.execute("""insert into chats (user_id, created_at, question, answer, tags, model, seconds, image)
+                             values (?, ?, ?, ?, ?, ?, ?, ?)""",
+                          (user_id, int(time.time()), question, answer, json.dumps(tags), model, seconds, image))
         return cur.lastrowid
 
 
@@ -207,7 +238,8 @@ def rate_chat(user_id, chat_id, rating) -> bool:
 
 def chat_row(row):
     return {"id": row["id"], "created_at": row["created_at"], "question": row["question"], "answer": row["answer"],
-            "tags": json.loads(row["tags"] or "{}"), "model": row["model"], "seconds": row["seconds"], "rating": row["rating"]}
+            "tags": json.loads(row["tags"] or "{}"), "model": row["model"], "seconds": row["seconds"], "rating": row["rating"],
+            "has_image": bool(row["image"])}
 
 
 def chats_for(user_id, limit=50):

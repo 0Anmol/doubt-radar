@@ -69,13 +69,22 @@
           </div>
           <div class="messages" id="messages"></div>
         </div>
+        <div class="attach-preview" id="attach-preview" hidden>
+          <img id="attach-thumb" alt="Photo to send">
+          <div class="attach-info"><b>Photo attached</b><span id="attach-meta"></span></div>
+          <button type="button" class="attach-remove" id="attach-remove" aria-label="Remove photo">×</button>
+        </div>
         <form class="composer" id="composer">
-          <textarea id="ask-input" rows="1" maxlength="1000" placeholder="Type your doubt in English or Hinglish…" aria-label="Your doubt"></textarea>
+          <button type="button" class="attach" id="attach-btn" aria-label="Attach a photo of the question" title="Attach a photo of the question">
+            <svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 012-2h2l1.5-2h5L16 6h2a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          </button>
+          <input type="file" id="attach-input" accept="image/*" hidden>
+          <textarea id="ask-input" rows="1" maxlength="1000" placeholder="Type your doubt, or attach a photo of the question…" aria-label="Your doubt"></textarea>
           <button type="submit" class="send" id="send-btn" aria-label="Send">
             <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </button>
         </form>
-        <p class="composer-hint" id="composer-hint">Enter to send · Shift + Enter for a new line</p>
+        <p class="composer-hint" id="composer-hint">Enter to send · Shift + Enter for a new line · 📷 paste or drop a photo of the question</p>
       </div>
     </section>
 

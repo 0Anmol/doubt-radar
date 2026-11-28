@@ -11,6 +11,8 @@ import os
 import random
 import time
 
+import vision
+
 GEMINI_ANSWER_MODEL = os.environ.get("GEMINI_ANSWER_MODEL", os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"))
 # Free-tier models are sometimes overloaded (503). If the main one is busy, try these next.
 GEMINI_BACKUP_MODELS = [m for m in os.environ.get("GEMINI_BACKUP_MODELS", "gemini-3.1-flash-lite,gemini-3.6-flash").split(",") if m]
@@ -34,7 +36,10 @@ How to answer:
 - End with one short "Quick check" question so the student can test themselves.
 - If the question is unclear or missing information (e.g. "Q14 of the DPP" without the
   question), say what you need and explain the general method meanwhile.
-- Never make up facts. If unsure, say so."""
+- Never make up facts. If unsure, say so.
+- Photo doubts: the student's message contains the question as read from their photo, marked
+  [Photo of question], and the photo itself is attached. Trust the photo if the two disagree. If
+  the student circled or marked a particular question, answer that one."""
 
 ROUTE_GUIDE = {
     "AI tutor": "Answer the doubt fully.",
@@ -65,10 +70,11 @@ def make_gemini_tutor():
 
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
-    def stream(question, history, tags):
+    def stream(question, history, tags, image=None):
         contents = [types.Content(role="user" if m["role"] == "user" else "model", parts=[types.Part(text=m["text"])])
                     for m in history]
-        contents.append(types.Content(role="user", parts=[types.Part(text=question)]))
+        parts = [types.Part.from_bytes(data=image[0], mime_type=image[1])] if image else []
+        contents.append(types.Content(role="user", parts=parts + [types.Part(text=question)]))
         config = types.GenerateContentConfig(system_instruction=build_system(tags), temperature=0.4)
         models = [GEMINI_ANSWER_MODEL] + [m for m in GEMINI_BACKUP_MODELS if m != GEMINI_ANSWER_MODEL]
         for attempt in range(6):
@@ -95,9 +101,10 @@ def make_claude_tutor():
 
     client = anthropic.Anthropic()
 
-    def stream(question, history, tags):
+    def stream(question, history, tags, image=None):
         messages = [{"role": "user" if m["role"] == "user" else "assistant", "content": m["text"]} for m in history]
-        messages.append({"role": "user", "content": question})
+        content = [vision.claude_image_block(*image), {"type": "text", "text": question}] if image else question
+        messages.append({"role": "user", "content": content})
         with client.beta.messages.stream(
             model=CLAUDE_MODEL,
             max_tokens=16000,

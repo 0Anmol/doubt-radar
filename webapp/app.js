@@ -386,6 +386,89 @@ function showSql(q) {
 // ---------- Ask a doubt (student chat) ----------
 const chatHistory = [];  // [{role: "user" | "ai", text}]
 let chatBusy = false;
+let pendingPhoto = null;  // {mime, data (base64), url (for preview), kb}
+let photosOn = false;
+
+// ---------- Photo doubts ----------
+// Phone photos are often 3-8 MB. Shrink to at most 1600px and re-encode as JPEG in the browser:
+// still sharp enough to read small print, usually 150-500 KB, so uploads are fast on mobile data.
+async function shrinkPhoto(file) {
+  if (!file || !file.type.startsWith("image/")) throw new Error("Please choose an image file (JPG, PNG or WebP).");
+  if (file.size > 25 * 1024 * 1024) throw new Error("That photo is too large.");
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch (e) { throw new Error("This photo format isn't supported. Please send a JPG or PNG (or take a screenshot)."); }
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);  // transparent PNGs -> white, not black
+  ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close && bmp.close();
+  const url = canvas.toDataURL("image/jpeg", 0.85);
+  const data = url.slice(url.indexOf(",") + 1);
+  return { mime: "image/jpeg", data, url, kb: Math.round(data.length * 0.75 / 1024), w: canvas.width, h: canvas.height };
+}
+
+async function attachPhoto(file) {
+  if (!photosOn || chatBusy) return;
+  try {
+    pendingPhoto = await shrinkPhoto(file);
+  } catch (e) { showComposerNote(e.message); return; }
+  $("#attach-thumb").src = pendingPhoto.url;
+  $("#attach-meta").textContent = `${pendingPhoto.w}×${pendingPhoto.h} · ${pendingPhoto.kb} KB · add a note (e.g. "Q3 only") or just send`;
+  $("#attach-preview").hidden = false;
+  $("#ask-input").focus();
+}
+
+function clearPhoto() {
+  pendingPhoto = null;
+  $("#attach-preview").hidden = true;
+  $("#attach-thumb").removeAttribute("src");
+  $("#attach-input").value = "";
+}
+
+let noteTimer;
+function showComposerNote(msg) {
+  const hint = $("#composer-hint"), old = hint.dataset.base || hint.textContent;
+  hint.dataset.base = old;
+  hint.textContent = msg; hint.style.color = "var(--warn)";
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => { hint.textContent = old; hint.style.color = ""; }, 5000);
+}
+
+// A saved photo doubt is stored as: [student note]\n[Photo of question] ...\n[Diagram] ...
+function splitPhotoQuestion(q) {
+  const i = q.indexOf("[Photo of question]");
+  if (i < 0) return { note: q, read: "", diagram: "" };
+  const rest = q.slice(i + "[Photo of question]".length);
+  const d = rest.indexOf("\n[Diagram]");
+  return { note: q.slice(0, i).trim(), read: (d < 0 ? rest : rest.slice(0, d)).trim(), diagram: d < 0 ? "" : rest.slice(d + 10).trim() };
+}
+
+function photoImg(src, cls) {
+  const img = el("img", cls || "photo-thumb");
+  img.src = src; img.alt = "Photo of the question"; img.loading = "lazy";
+  img.addEventListener("click", () => window.open(src, "_blank", "noopener"));
+  return img;
+}
+
+function userMessage(text, photoSrc) {
+  const um = el("div", "msg user");
+  if (!photoSrc) { um.append(el("div", "bubble", text)); return um; }
+  const stack = el("div", "stack");
+  stack.append(photoImg(photoSrc));
+  if (text) stack.append(el("div", "bubble", text));
+  um.append(stack);
+  return um;
+}
+
+function photoReadBox(read, diagram) {
+  const det = el("details", "photo-read");
+  det.append(el("summary", null, "📷 Read from your photo"), el("p", null, read));
+  if (diagram) det.append(el("p", "diagram", "Diagram: " + diagram));
+  return det;
+}
 const STARTERS = [
   ["Physics · Hinglish", "Electric field conductor ke andar zero kyu hota hai?"],
   ["Maths · numerical", "How do I evaluate lim x→0 (sin x − x)/x³ without L'Hospital?"],
@@ -455,9 +538,29 @@ function initChat() {
   const input = $("#ask-input");
   const grow = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 180) + "px"; };
   input.addEventListener("input", grow);
-  const send = () => { const q = input.value.trim(); if (q && !chatBusy && live) { input.value = ""; grow(); ask(q); } };
+  const send = () => {
+    const q = input.value.trim();
+    if ((q || pendingPhoto) && !chatBusy && live) {
+      if (!pendingPhoto && q.length < 3) return;
+      const photo = pendingPhoto;
+      input.value = ""; grow(); clearPhoto(); ask(q, null, photo);
+    }
+  };
   onEnter(input, send);
   $("#composer").addEventListener("submit", (e) => { e.preventDefault(); send(); });
+
+  // Photo doubts: button / camera, paste a screenshot, or drag and drop
+  $("#attach-btn").addEventListener("click", () => $("#attach-input").click());
+  $("#attach-input").addEventListener("change", (e) => attachPhoto(e.target.files[0]));
+  $("#attach-remove").addEventListener("click", clearPhoto);
+  input.addEventListener("paste", (e) => {
+    const item = [...(e.clipboardData?.items || [])].find((it) => it.type.startsWith("image/"));
+    if (item) { e.preventDefault(); attachPhoto(item.getAsFile()); }
+  });
+  const comp = $("#composer");
+  ["dragenter", "dragover"].forEach((t) => comp.addEventListener(t, (e) => { if (photosOn) { e.preventDefault(); comp.classList.add("dragging"); } }));
+  ["dragleave", "drop"].forEach((t) => comp.addEventListener(t, () => comp.classList.remove("dragging")));
+  comp.addEventListener("drop", (e) => { e.preventDefault(); attachPhoto(e.dataTransfer.files[0]); });
 }
 
 /* Enter sends, Shift+Enter adds a new line. Works with input methods (IBus on Linux, IME):
@@ -479,6 +582,8 @@ function onEnter(textarea, action) {
 
 function setChatLive(on) {
   $("#send-btn").disabled = !on;
+  $("#attach-btn").disabled = !(on && photosOn);
+  if (!photosOn) $("#attach-btn").hidden = true;
   $("#ask-input").disabled = !on;
   document.querySelectorAll("#starters button").forEach((b) => (b.disabled = !on));
   if (!on) $("#composer-hint").textContent = "The AI tutor needs the server and an API key: set GEMINI_API_KEY, then run python app.py";
@@ -487,35 +592,35 @@ function setChatLive(on) {
 function nearBottom() { const s = $("#chat-scroll"); return s.scrollHeight - s.scrollTop - s.clientHeight < 140; }
 function scrollDown(force) { const s = $("#chat-scroll"); if (force || nearBottom()) s.scrollTop = s.scrollHeight; }
 
-async function ask(question, existing) {
-  if (chatBusy || question.length < 3) return;
+async function ask(question, existing, photo) {
+  if (chatBusy || (!photo && question.length < 3)) return;
   chatBusy = true;
   $("#chat-empty").style.display = "none";
   $("#send-btn").classList.add("busy");
   $("#send-btn").disabled = true;
   const history = chatHistory.slice(-6);
 
-  if (!existing) {
-    const um = el("div", "msg user");
-    um.append(el("div", "bubble", question));
-    $("#messages").append(um);
-  }
+  if (!existing) $("#messages").append(userMessage(question, photo && photo.url));
   const am = existing || el("div", "msg ai");
   am.replaceChildren();
   const body = el("div", "body");
   const chips = el("div", "chips");
   const stage = el("div", "stage");
-  stage.innerHTML = '<span class="dots"><i></i><i></i><i></i></span><span>Understanding your doubt…</span>';
+  stage.innerHTML = '<span class="dots"><i></i><i></i><i></i></span><span></span>';
+  stage.lastElementChild.textContent = photo ? "Reading your photo…" : "Understanding your doubt…";
   const answer = el("div", "answer streaming");
   body.append(chips, stage, answer);
   am.append(el("div", "avatar"), body);
   if (!existing) $("#messages").append(am);
   scrollDown(true);
 
-  let text = "", tags = null, pending = false, failed = null, done = null;
+  let text = "", tags = null, pending = false, failed = null, done = null, canRetry = true;
+  let asked = question;  // for a photo doubt, becomes the text read from the photo (used as chat context)
   const paint = () => { pending = false; answer.innerHTML = renderMd(text); scrollDown(); };
   try {
-    const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, history }) });
+    const payload = { question, history };
+    if (photo) payload.image = { mime: photo.mime, data: photo.data };
+    const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     if (res.status === 401) { location.replace("/login.html"); return; }
     if (!res.ok || !res.body) { const j = await res.json().catch(() => ({})); throw new Error(j.error || "The server did not answer."); }
     const reader = res.body.getReader();
@@ -530,7 +635,11 @@ async function ask(question, existing) {
         const block = buf.slice(0, i); buf = buf.slice(i + 2);
         const ev = (block.match(/^event: (.*)$/m) || [])[1];
         const data = JSON.parse((block.match(/^data: (.*)$/m) || [, "{}"])[1]);
-        if (ev === "tags") {
+        if (ev === "photo") {
+          asked = data.doubt_text;
+          body.insertBefore(photoReadBox(data.question_text, data.diagram), chips);
+          stage.lastElementChild.textContent = "Understanding your doubt…";
+        } else if (ev === "tags") {
           tags = data;
           showChipsAndBanner(tags, chips, body, answer);
           stage.lastElementChild.textContent = "Writing the answer…";
@@ -539,7 +648,7 @@ async function ask(question, existing) {
           text += data.text;
           if (!pending) { pending = true; requestAnimationFrame(paint); }
         } else if (ev === "done") { done = data; }
-        else if (ev === "error") { failed = data.error; }
+        else if (ev === "error") { failed = data.error; canRetry = data.retry !== false; }
       }
     }
     if (!done && !failed) failed = "The answer was cut off. Please try again.";
@@ -552,13 +661,16 @@ async function ask(question, existing) {
   if (stage.isConnected) stage.remove();
   if (failed && !text) {
     const box = el("div", "error-box");
-    const retry = el("button", null, "Try again");
-    retry.addEventListener("click", () => { box.remove(); ask(question, am); });
-    box.append(el("span", null, failed), retry);
+    box.append(el("span", null, failed));
+    if (canRetry) {
+      const retry = el("button", null, "Try again");
+      retry.addEventListener("click", () => { box.remove(); ask(question, am, photo); });
+      box.append(retry);
+    }
     body.append(box);
   } else {
     if (failed) answer.append(el("p", "muted", "(" + failed + ")"));
-    chatHistory.push({ role: "user", text: question }, { role: "ai", text });
+    chatHistory.push({ role: "user", text: asked }, { role: "ai", text });
     body.append(answerFooter(text, done && done.chat_id, null, done ? `${done.model} · ${done.seconds}s` : ""));
   }
   chatBusy = false;
@@ -609,13 +721,14 @@ function answerFooter(text, chatId, rated, metaText) {
 
 // Show the student's earlier chats when they come back
 function renderSavedChat(c, container) {
-  const um = el("div", "msg user");
-  um.append(el("div", "bubble", c.question));
+  const q = c.has_image ? splitPhotoQuestion(c.question) : null;
+  const um = userMessage(q ? q.note : c.question, c.has_image ? `/api/image?chat_id=${encodeURIComponent(c.id)}` : null);
   const am = el("div", "msg ai");
   const body = el("div", "body");
   const chips = el("div", "chips");
   const answer = el("div", "answer");
   answer.innerHTML = renderMd(c.answer);
+  if (q && q.read) body.append(photoReadBox(q.read, q.diagram));
   body.append(chips, answer);
   showChipsAndBanner(c.tags || {}, chips, body, answer);
   body.append(answerFooter(c.answer, c.id, c.rating, new Date(c.created_at * 1000).toLocaleString()));
@@ -690,6 +803,7 @@ async function showUserHistory(u) {
     const ans = el("div", "answer");
     ans.innerHTML = renderMd(c.answer);
     det.append(ans);
+    if (c.has_image) item.append(photoImg(`/api/image?chat_id=${encodeURIComponent(c.id)}`, "photo-thumb h-photo"));
     item.append(el("div", "h-q", c.question), meta, det);
     box.append(item);
   });
@@ -726,6 +840,7 @@ async function boot() {
   }
   ME = me.user;
   live = me.ai.live;
+  photosOn = !!me.ai.photos;
   document.body.classList.toggle("is-admin", ME.role === "admin");
   $("#me-av").textContent = ME.username[0].toUpperCase();
   $("#me-name").textContent = ME.username;

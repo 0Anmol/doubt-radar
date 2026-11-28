@@ -13,6 +13,22 @@ mistakes go to the content team. Students rate each answer 👍/👎 (saved to `
 
 ![AI tutor chat](reports/chat.png)
 
+### Photo doubts
+
+Most JEE/NEET doubts are a photo of a question, not typed text. Students tap 📷, paste a screenshot or
+drop an image, and can add a note like "Q14 samjhao". The photo is shrunk in the browser (≤1600px JPEG,
+usually under 500 KB), then:
+
+1. **Read** (`vision.py`): the model writes out the question exactly (options and maths included),
+   picks the question the student pointed to, and describes any diagram. Blurry photos or photos
+   with no question are turned away with a clear message instead of a guessed answer.
+2. **Triage**: the text read from the photo goes through the normal tagger, so photo doubts show up in
+   the same chapter and route analytics as typed ones.
+3. **Answer**: the tutor gets both the text and the photo, so it can look at the diagram itself.
+
+The student sees a "Read from your photo" panel and can check what the AI understood. Photos are stored
+under random names in `data/uploads/` and served only to the student who sent them, or to an admin.
+
 ### Team view: analytics
 
 ![Doubt Radar web app](reports/webapp.png)
@@ -42,6 +58,7 @@ answer them one by one, so the team can't easily answer basic product questions:
 | 6. Dashboard | `build_dashboard.py` → `dashboard.html` | One-page report: KPIs, charts, auto-written insights |
 | 7. AI tutor | `tutor.py` | Answers doubts in the student's language, with route-specific behaviour (answer / flag for teacher / raise ticket) |
 | 8. Web app | `app.py` + `webapp/` | **Ask-a-doubt chat** with streaming answers and feedback, plus analytics, doubt explorer, live triage, AI accuracy and SQL viewer |
+| 8b. Photo doubts | `vision.py` | Reads a photo of a question into text (with the diagram described) before triage; the tutor also sees the photo |
 | 9. Logins | `auth.py` | Student and admin roles, hashed passwords, sessions, saved chat history |
 
 ### Prompt and product decisions

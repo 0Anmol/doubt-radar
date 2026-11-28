@@ -12,7 +12,9 @@ Endpoints (JSON unless noted)
   POST /api/login {username, password}       POST /api/signup {username, password}   POST /api/logout
   GET  /api/me                                -> current user + whether the AI is available
   GET  /api/history                           -> your own past chats
-  POST /api/ask {question, history}           -> Server-Sent Events: tags, delta..., done (chat saved)
+  POST /api/ask {question, history, image?}   -> Server-Sent Events: [photo], tags, delta..., done (chat saved)
+                                                 image = {mime, data: base64}; question is optional with a photo
+  GET  /api/image?chat_id=N                   -> the photo of one of your chats (admins: any chat)
   POST /api/feedback {chat_id, rating}        -> 👍/👎 on one of your answers
   admin only:
   POST /api/tag {text}                        GET /api/admin/users        POST /api/admin/users {username, password, role}
@@ -38,6 +40,7 @@ from urllib.parse import parse_qs, urlparse
 import auth
 import classify
 import tutor
+import vision
 
 PORT = int(os.environ.get("PORT", 8000))
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -86,11 +89,13 @@ provider = "gemini" if os.environ.get("GEMINI_API_KEY") else "claude" if os.envi
 if provider == "gemini":
     tag_fn, model = classify.make_gemini()
     answer_fn, answer_model = tutor.make_gemini_tutor()
+    read_fn = vision.make_gemini_reader()
 elif provider == "claude":
     tag_fn, model = classify.make_claude()
     answer_fn, answer_model = tutor.make_claude_tutor()
+    read_fn = vision.make_claude_reader()
 else:
-    tag_fn = model = answer_fn = answer_model = None
+    tag_fn = model = answer_fn = answer_model = read_fn = None
 
 
 def clean_history(history):
@@ -136,7 +141,8 @@ class Handler(SimpleHTTPRequestHandler):
         if "application/json" not in self.headers.get("Content-Type", ""):
             raise ValueError("JSON required")  # also blocks plain HTML form posts from other sites
         length = int(self.headers.get("Content-Length", 0))
-        if length > 100_000:
+        limit = 6_000_000 if urlparse(self.path).path == "/api/ask" else 100_000  # room for one photo
+        if length > limit:
             raise ValueError("too large")
         data = json.loads(self.rfile.read(length) or b"{}")
         if not isinstance(data, dict):
@@ -176,9 +182,11 @@ class Handler(SimpleHTTPRequestHandler):
             if not user:
                 return self.send_json(401, {"error": "Please log in."})
             if path == "/api/me":
-                return self.send_json(200, {"user": user, "ai": {"live": bool(tag_fn), "model": model, "answer_model": answer_model}})
+                return self.send_json(200, {"user": user, "ai": {"live": bool(tag_fn), "photos": bool(read_fn), "model": model, "answer_model": answer_model}})
             if path == "/api/history":
                 return self.send_json(200, {"chats": auth.chats_for(user["id"])})
+            if path == "/api/image":
+                return self.send_image(url, user)
             if user["role"] != "admin":
                 return self.send_json(403, {"error": "Admins only."})
             if path == "/api/admin/users":
@@ -201,6 +209,24 @@ class Handler(SimpleHTTPRequestHandler):
             if path in ADMIN_FILES and user["role"] != "admin":
                 return self.send_error(403)
         return super().do_GET()
+
+    def send_image(self, url, user):
+        try:
+            chat_id = int(parse_qs(url.query).get("chat_id", [""])[0])
+        except ValueError:
+            return self.send_json(400, {"error": "chat_id must be a number"})
+        found = auth.chat_image(chat_id, None if user["role"] == "admin" else user["id"])
+        if not found:
+            return self.send_json(404, {"error": "No photo for this chat."})
+        path, mime = found
+        with open(path, "rb") as f:
+            data = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", mime or "application/octet-stream")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Content-Security-Policy", "default-src 'none'")
+        self.end_headers()
+        self.wfile.write(data)
 
     def list_directory(self, path):  # never show folder listings
         self.send_error(404)
@@ -241,13 +267,21 @@ class Handler(SimpleHTTPRequestHandler):
         if not tag_fn:
             return self.send_json(503, {"error": "No API key set on the server. Set GEMINI_API_KEY and restart app.py."})
         text = str(body.get("text") or body.get("question") or "").strip()
-        if not 3 <= len(text) <= 1000:
+        image = None
+        if path == "/api/ask" and body.get("image") is not None:
+            try:
+                image = vision.decode_image(body["image"])
+            except vision.BadImage as e:
+                return self.send_json(400, {"error": str(e)})
+        if image and len(text) > 1000:
+            return self.send_json(400, {"error": "Keep the note with your photo under 1000 characters."})
+        if not image and not 3 <= len(text) <= 1000:
             return self.send_json(400, {"error": "Write a doubt between 3 and 1000 characters."})
         if path == "/api/tag":
             return self.tag(text)
         if over_limit(user["id"]):
             return self.send_json(429, {"error": f"You've asked {MAX_PER_HOUR} questions this hour. Please take a short break and try again later."})
-        return self.ask(user, text, clean_history(body.get("history")))
+        return self.ask(user, text, clean_history(body.get("history")), image)
 
     def login_or_signup(self, path, body):
         username = str(body.get("username", "")).strip()
@@ -270,25 +304,36 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(502, {"error": f"AI request failed: {e}"})
         return self.send_json(200, {"tags": tags, "model": model, "seconds": round(time.time() - start, 1)})
 
-    def ask(self, user, question, history):
-        """Stream: first the triage tags, then the answer text in small pieces, then 'done'. Saves the chat."""
+    def ask(self, user, question, history, image=None):
+        """Stream: [what we read from the photo], the triage tags, the answer in small pieces, then 'done'.
+        Saves the chat. A photo doubt is turned into text first, so triage, history and analytics treat it
+        like a typed doubt; the tutor also gets the photo itself."""
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.end_headers()
         start = time.time()
         answer = ""
         try:
+            if image:
+                read = read_fn(image[0], image[1], question)
+                if not read.readable or not read.question_text.strip():
+                    why = (read.problem or "I couldn't find a question in it").strip().rstrip(".")
+                    return self.sse("error", {"error": f"I couldn't read your photo: {why}. Please send a clearer, "
+                                                       "well-lit photo of just the question, or type it out.", "retry": False})
+                question = vision.photo_doubt_text(question, read)
+                self.sse("photo", {"question_text": read.question_text, "diagram": read.diagram, "doubt_text": question})
             # Follow-ups like "aur simple samjhao" make no sense alone, so the tagger also sees the
             # previous question, clearly marked as context. It tags only the NEW message.
             prev = history[-2]["text"] if len(history) >= 2 and history[-2]["role"] == "user" else ""
             to_tag = f"[Previous question, context only: {prev[:500]}]\nNew message to tag: {question}" if prev else question
             tags = tag_fn(to_tag).model_dump()
             self.sse("tags", tags)
-            for piece in answer_fn(question, history, tags):
+            for piece in answer_fn(question, history, tags, image):
                 answer += piece
                 self.sse("delta", {"text": piece})
             seconds = round(time.time() - start, 1)
-            chat_id = auth.save_chat(user["id"], question, answer, tags, answer_model, seconds)
+            saved = auth.save_image(*image) if image else None
+            chat_id = auth.save_chat(user["id"], question, answer, tags, answer_model, seconds, saved)
             self.sse("done", {"seconds": seconds, "model": answer_model, "chat_id": chat_id})
         except (BrokenPipeError, ConnectionResetError):
             pass  # the student closed the tab
