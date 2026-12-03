@@ -43,6 +43,13 @@
       <a href="#users" data-page="users" class="admin-only">
         <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14a6 6 0 014 6"/></svg><span>Users &amp; history</span></a>
     </nav>
+    <!-- Conversations, newest first (like any chatbot). On phones: a slide-in panel -->
+    <div class="convos-scrim" id="convos-scrim"></div>
+    <div class="convos" id="convos">
+      <button type="button" class="new-chat" id="new-chat" title="New chat (Ctrl+Shift+O)">
+        <svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg><span>New chat</span></button>
+      <div class="convo-list" id="convo-list" aria-label="Your conversations"></div>
+    </div>
     <div class="sidebar-foot">
       <div class="me" id="me">
         <div class="av" id="me-av">?</div>
@@ -60,6 +67,13 @@
     <!-- ASK A DOUBT (student chat) -->
     <section class="page page-chat" id="page-ask">
       <div class="chat">
+        <div class="chat-head">
+          <button type="button" class="icon-btn convos-toggle" id="convos-toggle" aria-label="Show your chats" title="Your chats">
+            <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+          <h2 class="chat-title" id="chat-title">New chat</h2>
+          <button type="button" class="icon-btn" id="new-chat-2" aria-label="New chat" title="New chat">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
         <div class="chat-scroll" id="chat-scroll">
           <div class="chat-empty" id="chat-empty">
             <div class="hero-radar" aria-hidden="true"><span class="sweep"></span><span class="blip b1"></span><span class="blip b2"></span><span class="blip b3"></span></div>
@@ -86,8 +100,9 @@
             <button type="button" role="menuitem" id="menu-upload">🖼️ <span>Upload an image<small>From your gallery</small></span></button>
           </div>
           <textarea id="ask-input" rows="1" maxlength="1000" placeholder="Type your doubt, or attach a photo of the question…" aria-label="Your doubt"></textarea>
-          <button type="submit" class="send" id="send-btn" aria-label="Send">
-            <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <button type="submit" class="send" id="send-btn" aria-label="Send" title="Send">
+            <svg class="icon-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <svg class="icon-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
           </button>
         </form>
         <p class="composer-hint" id="composer-hint">Enter to send · Shift + Enter for a new line · 📷 paste or drop a photo of the question</p>

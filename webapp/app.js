@@ -384,7 +384,6 @@ function showSql(q) {
 }
 
 // ---------- Ask a doubt (student chat) ----------
-const chatHistory = [];  // [{role: "user" | "ai", text}]
 let chatBusy = false;
 let pendingPhoto = null;  // {mime, data (base64), url (for preview), kb}
 let photosOn = false;
@@ -519,48 +518,96 @@ const STARTERS = [
 
 function escapeHtml(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 
-// Small, safe Markdown renderer: everything is HTML-escaped first, then a few patterns are allowed.
+// ---------- Markdown ----------
+// Small, safe renderer: every piece of text is HTML-escaped first, then a few patterns are allowed.
+// Handles what chat models write: headings, lists, **bold**, *italics*, `code`, ``` code blocks ```,
+// tables, > quotes, --- rules and [links](https://…).
 function inlineMd(t) {
-  return t
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s.,!?)]|$)/g, "$1<em>$2</em>");
+  // `code` spans are kept as they are; formatting applies only outside them
+  return escapeHtml(t).split(/(`[^`]+`)/g).map((part, i) => {
+    if (i % 2) return `<code>${part.slice(1, -1)}</code>`;
+    return part
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s.,!?:;)]|$)/g, "$1<em>$2</em>")
+      .replace(/~~([^~]+)~~/g, "<del>$1</del>")
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  }).join("");
 }
+const TABLE_SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+const cells = (row) => row.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+
 function renderMd(src) {
-  const lines = escapeHtml(src).split("\n");
-  let html = "", list = null, para = [];
+  const lines = String(src || "").replace(/\r/g, "").split("\n");
+  let html = "", list = null, para = [], quote = [];
   const flushPara = () => {
     if (!para.length) return;
-    const text = para.join("<br>");
-    const quick = /^(\*\*)?\s*quick check/i.test(text);
-    html += `<p${quick ? ' class="quick-check"' : ""}>${inlineMd(text)}</p>`;
+    const quick = /^(\*\*)?\s*quick check/i.test(para[0]);
+    html += `<p${quick ? ' class="quick-check"' : ""}>${para.map(inlineMd).join("<br>")}</p>`;
     para = [];
   };
   const closeList = () => { if (list) { html += `</${list}>`; list = null; } };
-  for (const raw of lines) {
-    const line = raw.trimEnd();
-    const ul = line.match(/^\s*[-*•]\s+(.*)/), ol = line.match(/^\s*\d+[.)]\s+(.*)/), h = line.match(/^#{1,4}\s+(.*)/);
+  const flushQuote = () => { if (quote.length) { html += `<blockquote>${renderMd(quote.join("\n"))}</blockquote>`; quote = []; } };
+  const flushAll = () => { flushPara(); closeList(); flushQuote(); };
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i], line = raw.trimEnd();
+    const fence = line.match(/^\s*(```|~~~)\s*([\w+#.-]*)/);
+    if (fence) {
+      flushAll();
+      const code = [];
+      for (i++; i < lines.length && !lines[i].trim().startsWith(fence[1]); i++) code.push(lines[i]);
+      html += `<div class="code-wrap"><div class="code-bar"><span>${escapeHtml(fence[2] || "code")}</span>` +
+              `<button type="button" class="code-copy">Copy</button></div><pre><code>${escapeHtml(code.join("\n"))}</code></pre></div>`;
+      continue;
+    }
+    if (line.includes("|") && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1]) && lines[i + 1].includes("-")) {
+      flushAll();
+      let t = `<div class="table-wrap md-table"><table><thead><tr>${cells(line).map((c) => `<th>${inlineMd(c)}</th>`).join("")}</tr></thead><tbody>`;
+      for (i += 2; i < lines.length && lines[i].includes("|") && lines[i].trim(); i++) {
+        t += `<tr>${cells(lines[i]).map((c) => `<td>${inlineMd(c)}</td>`).join("")}</tr>`;
+      }
+      i--;
+      html += t + "</tbody></table></div>";
+      continue;
+    }
+    const q = line.match(/^\s*>\s?(.*)/);
+    if (q) { flushPara(); closeList(); quote.push(q[1]); continue; }
+    flushQuote();
     if (!line.trim()) { flushPara(); closeList(); continue; }
-    if (h) { flushPara(); closeList(); html += `<h4>${inlineMd(h[1])}</h4>`; continue; }
+    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) { flushPara(); closeList(); html += "<hr>"; continue; }
+    const h = line.match(/^(#{1,4})\s+(.*)/);
+    if (h) { flushPara(); closeList(); html += `<${h[1].length <= 2 ? "h3" : "h4"}>${inlineMd(h[2])}</${h[1].length <= 2 ? "h3" : "h4"}>`; continue; }
+    const ul = line.match(/^\s*[-*•]\s+(.*)/), ol = line.match(/^\s*(\d+)[.)]\s+(.*)/);
     if (ul || ol) {
       flushPara();
       const kind = ul ? "ul" : "ol";
-      if (list !== kind) { closeList(); html += `<${kind}>`; list = kind; }
-      html += `<li>${inlineMd((ul || ol)[1])}</li>`;
+      if (list !== kind) { closeList(); html += kind === "ol" && ol[1] !== "1" ? `<ol start="${+ol[1]}">` : `<${kind}>`; list = kind; }
+      html += `<li>${inlineMd(ul ? ul[1] : ol[2])}</li>`;
       continue;
     }
     if (list && /^\s{2,}/.test(raw)) { html = html.replace(/<\/li>$/, `<br>${inlineMd(line.trim())}</li>`); continue; }
     closeList();
     para.push(line);
   }
-  flushPara(); closeList();
+  flushAll();
   return html;
 }
+
+// Copy buttons on code blocks (anywhere answers are shown)
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest(".code-copy");
+  if (!b) return;
+  try { await navigator.clipboard.writeText(b.closest(".code-wrap").querySelector("code").textContent); b.textContent = "Copied"; }
+  catch (err) { b.textContent = "Copy failed"; }
+  setTimeout(() => (b.textContent = "Copy"), 1500);
+});
 
 const ICON = {
   up: '<svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 012 2v4h5.5a2 2 0 012 2.3l-1.2 7A2 2 0 0117.3 20H7"/></svg>',
   down: '<svg viewBox="0 0 24 24"><path d="M17 13V4h3v9zM17 13l-4 8a2 2 0 01-2-2v-4H5.5a2 2 0 01-2-2.3l1.2-7A2 2 0 016.7 4H17"/></svg>',
   copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 012-2h8"/></svg>',
+  regen: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg>',
+  edit: '<svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
 };
 const ROUTE_BANNER = {
   "Subject teacher": ["teacher", "👩‍🏫", "Also sent to a subject teacher", "This one is tricky, so a teacher will double-check the answer."],
@@ -568,6 +615,136 @@ const ROUTE_BANNER = {
   "Content team": ["", "📝", "Reported to the Content team", "Thanks for flagging it. The team will review and fix it."],
 };
 
+// ---------- Conversations ----------
+let convId = null;      // the conversation on screen (null = a new chat, created on the first question)
+let convos = [];        // [{id, title, updated_at, turns}]
+let controller = null;  // AbortController of the answer being written (Stop button)
+
+const api = async (url, body) => {
+  const res = await fetch(url, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (res.status === 401) { location.replace("/login.html"); throw new Error("Please log in."); }
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(out.error || "The server did not answer.");
+  return out;
+};
+
+async function loadConvos() {
+  try { convos = (await api("/api/conversations")).conversations; } catch (e) { return; }
+  renderConvos();
+}
+
+function convoGroup(ts) {
+  const day = 86400000, start = new Date().setHours(0, 0, 0, 0), t = ts * 1000;
+  if (t >= start) return "Today";
+  if (t >= start - day) return "Yesterday";
+  if (t >= start - 7 * day) return "Previous 7 days";
+  if (t >= start - 30 * day) return "Previous 30 days";
+  return "Older";
+}
+
+function renderConvos() {
+  const box = $("#convo-list");
+  box.replaceChildren();
+  if (!convos.length) { box.append(el("p", "convo-empty", "Your chats will show up here.")); return; }
+  let group = null;
+  convos.forEach((c) => {
+    const g = convoGroup(c.updated_at);
+    if (g !== group) { group = g; box.append(el("div", "convo-group", g)); }
+    const item = el("div", "convo" + (c.id === convId ? " on" : ""));
+    item.dataset.id = c.id;
+    const open = el("button", "convo-open", c.title);
+    open.type = "button"; open.title = c.title;
+    open.addEventListener("click", () => openConvo(c.id));
+    const tool = (html, label, fn) => { const b = el("button", "convo-act"); b.type = "button"; b.innerHTML = html; b.title = label; b.setAttribute("aria-label", `${label}: ${c.title}`); b.addEventListener("click", (e) => { e.stopPropagation(); fn(); }); return b; };
+    item.append(open, tool(ICON.edit, "Rename", () => renameConvo(c, item)), tool(ICON.trash, "Delete", () => deleteConvo(c)));
+    box.append(item);
+  });
+}
+
+function setTitle(title) {
+  $("#chat-title").textContent = title || "New chat";
+  document.title = title ? `${title} · Doubt Radar` : "Doubt Radar";
+}
+
+function setConvHash(id) {
+  history.replaceState(null, "", id ? `#c/${id}` : "#ask");
+  route();
+}
+
+function stopAnswer() { if (controller) controller.abort(); }
+
+function newChat() {
+  stopAnswer();
+  convId = null;
+  $("#messages").replaceChildren();
+  $("#chat-empty").style.display = "";
+  setTitle("");
+  setConvHash(null);
+  renderConvos();
+  closeConvosPanel();
+  $("#ask-input").focus();
+}
+
+async function openConvo(id) {
+  closeConvosPanel();
+  if (id === convId && $("#messages").childElementCount) { setConvHash(id); return; }
+  stopAnswer();
+  convId = id;
+  renderConvos();
+  setConvHash(id);
+  const box = $("#messages");
+  box.replaceChildren(el("p", "empty-note", "Loading…"));
+  $("#chat-empty").style.display = "none";
+  let conv;
+  try { conv = await api(`/api/conversation?id=${encodeURIComponent(id)}`); }
+  catch (e) { if (convId === id) { showComposerNote(e.message); newChat(); } return; }
+  if (convId !== id) return;  // the student clicked another chat meanwhile
+  box.replaceChildren();
+  setTitle(conv.title);
+  conv.chats.forEach((c) => renderSavedChat(c, box));
+  markLastAnswer();
+  requestAnimationFrame(() => scrollDown(true));
+}
+
+function renameConvo(c, item) {
+  const input = el("input", "convo-rename");
+  input.value = c.title; input.maxLength = 80; input.setAttribute("aria-label", "New name for this chat");
+  const open = item.querySelector(".convo-open");
+  open.replaceWith(input);
+  input.focus(); input.select();
+  let done = false;
+  const finish = async (save) => {
+    if (done) return; done = true;
+    const title = input.value.trim();
+    if (save && title && title !== c.title) {
+      try { await api("/api/conversations/rename", { id: c.id, title }); c.title = title; if (c.id === convId) setTitle(title); }
+      catch (e) { showComposerNote(e.message); }
+    }
+    renderConvos();
+  };
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") finish(true); if (e.key === "Escape") { e.stopPropagation(); finish(false); } });
+  input.addEventListener("blur", () => finish(true));
+}
+
+async function deleteConvo(c) {
+  if (!confirm(`Delete "${c.title}"? This removes the whole chat.`)) return;
+  try { await api("/api/conversations/delete", { id: c.id }); } catch (e) { showComposerNote(e.message); return; }
+  convos = convos.filter((x) => x.id !== c.id);
+  if (c.id === convId) newChat(); else renderConvos();
+}
+
+function upsertConvo(id, title) {
+  const now = Math.floor(Date.now() / 1000);
+  const old = convos.find((c) => c.id === id);
+  convos = [{ ...(old || { turns: 0 }), id, title: title || (old && old.title) || "New chat", updated_at: now }, ...convos.filter((c) => c.id !== id)];
+  renderConvos();
+}
+
+// Phones: the chat list is a slide-in panel
+function openConvosPanel() { document.body.classList.add("convos-open"); }
+function closeConvosPanel() { document.body.classList.remove("convos-open"); }
+
+// ---------- Chat ----------
 function initChat() {
   STARTERS.forEach(([label, q], i) => {
     const b = el("button");
@@ -576,18 +753,27 @@ function initChat() {
     b.addEventListener("click", () => ask(q));
     $("#starters").append(b);
   });
+  $("#new-chat").addEventListener("click", newChat);
+  $("#new-chat-2").addEventListener("click", newChat);
+  $("#convos-toggle").addEventListener("click", openConvosPanel);
+  $("#convos-scrim").addEventListener("click", closeConvosPanel);
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "o" || e.key === "O")) { e.preventDefault(); newChat(); }
+    if (e.key === "Escape") closeConvosPanel();
+  });
   const input = $("#ask-input");
   const grow = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 180) + "px"; };
   input.addEventListener("input", grow);
   const send = () => {
+    if (chatBusy) return stopAnswer();  // the send button is a Stop button while answering
     const q = input.value.trim();
-    if ((q || pendingPhoto) && !chatBusy && live) {
+    if ((q || pendingPhoto) && live) {
       if (!pendingPhoto && q.length < 3) return;
       const photo = pendingPhoto;
-      input.value = ""; grow(); clearPhoto(); ask(q, null, photo);
+      input.value = ""; grow(); clearPhoto(); ask(q, photo);
     }
   };
-  onEnter(input, send);
+  onEnter(input, () => { if (!chatBusy) send(); });
   $("#composer").addEventListener("submit", (e) => { e.preventDefault(); send(); });
 
   // Photo doubts: webcam, file upload, paste a screenshot, or drag and drop.
@@ -609,7 +795,7 @@ function initChat() {
     up.querySelector("span").firstChild.textContent = desktop ? "Upload a file" : "Upload an image";
     up.querySelector("small").textContent = desktop ? "JPG, PNG or WebP from your computer · or paste a screenshot (Ctrl+V)" : "From your gallery";
     if (desktop) menu.prepend(up); else menu.prepend(cam);
-    input.placeholder = desktop ? "Type your doubt, or press + to upload a photo of the question…" : "Type or snap your doubt…";
+    input.placeholder = desktop ? "Message the AI tutor, or press + to upload a photo of the question…" : "Message the AI tutor…";
     $("#composer-hint").textContent = desktop
       ? "Enter to send · Shift + Enter for a new line · + to upload, or paste/drop an image"
       : "Tap 📷 to send a photo of your question";
@@ -671,38 +857,59 @@ function setChatLive(on) {
   if (!on) $("#composer-hint").textContent = "The AI tutor needs the server and an API key: set GEMINI_API_KEY, then run python app.py";
 }
 
+function setBusy(on) {
+  chatBusy = on;
+  const b = $("#send-btn");
+  b.classList.toggle("stop", on);
+  b.disabled = !live;
+  const label = on ? "Stop answering" : "Send";
+  b.setAttribute("aria-label", label); b.title = label;
+  document.querySelectorAll(".msg-foot .regen").forEach((x) => (x.disabled = on));
+}
+
 function nearBottom() { const s = $("#chat-scroll"); return s.scrollHeight - s.scrollTop - s.clientHeight < 140; }
 function scrollDown(force) { const s = $("#chat-scroll"); if (force || nearBottom()) s.scrollTop = s.scrollHeight; }
 
-async function ask(question, existing, photo) {
-  if (chatBusy || (!photo && question.length < 3)) return;
-  chatBusy = true;
-  $("#chat-empty").style.display = "none";
-  $("#send-btn").classList.add("busy");
-  $("#send-btn").disabled = true;
-  const history = chatHistory.slice(-6);
+// Only the newest answer can be regenerated
+function markLastAnswer() {
+  const all = [...document.querySelectorAll("#messages .msg.ai")];
+  all.forEach((m, i) => m.classList.toggle("last", i === all.length - 1));
+}
 
-  if (!existing) $("#messages").append(userMessage(question, photo && photo.url));
-  const am = existing || el("div", "msg ai");
+/* One turn of the conversation. opts.regenerate: answer the last question again in place (opts.am).
+   opts.am: an existing AI message to fill (used by "Try again"). */
+async function ask(question, photo, opts = {}) {
+  if (chatBusy || (!opts.regenerate && !photo && question.length < 3)) return;
+  controller = new AbortController();
+  const myConv = convId;
+  let turnConv = convId;  // this turn's conversation (set by the server for a new chat)
+  setBusy(true);
+  $("#chat-empty").style.display = "none";
+
+  if (!opts.am) $("#messages").append(userMessage(question, photo && photo.url));
+  const am = opts.am || el("div", "msg ai");
+  const keepPhotoRead = opts.regenerate && am.querySelector(".photo-read");
   am.replaceChildren();
   const body = el("div", "body");
   const chips = el("div", "chips");
   const stage = el("div", "stage");
   stage.innerHTML = '<span class="dots"><i></i><i></i><i></i></span><span></span>';
-  stage.lastElementChild.textContent = photo ? "Reading your photo…" : "Understanding your doubt…";
+  stage.lastElementChild.textContent = photo ? "Reading your photo…" : opts.regenerate ? "Writing a new answer…" : "Understanding your doubt…";
   const answer = el("div", "answer streaming");
+  if (keepPhotoRead) body.append(keepPhotoRead);
   body.append(chips, stage, answer);
   am.append(el("div", "avatar"), body);
-  if (!existing) $("#messages").append(am);
+  if (!opts.am) $("#messages").append(am);
+  markLastAnswer();
   scrollDown(true);
 
-  let text = "", tags = null, pending = false, failed = null, done = null, canRetry = true;
-  let asked = question;  // for a photo doubt, becomes the text read from the photo (used as chat context)
+  let text = "", pending = false, failed = null, done = null, canRetry = true, stopped = false, chatId = null;
   const paint = () => { pending = false; answer.innerHTML = renderMd(text); scrollDown(); };
   try {
-    const payload = { question, history };
+    const payload = { question, conversation_id: convId };
+    if (opts.regenerate) payload.regenerate = true;
     if (photo) payload.image = { mime: photo.mime, data: photo.data };
-    const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: controller.signal });
     if (res.status === 401) { location.replace("/login.html"); return; }
     if (!res.ok || !res.body) { const j = await res.json().catch(() => ({})); throw new Error(j.error || "The server did not answer."); }
     const reader = res.body.getReader();
@@ -717,48 +924,64 @@ async function ask(question, existing, photo) {
         const block = buf.slice(0, i); buf = buf.slice(i + 2);
         const ev = (block.match(/^event: (.*)$/m) || [])[1];
         const data = JSON.parse((block.match(/^data: (.*)$/m) || [, "{}"])[1]);
-        if (ev === "photo") {
-          asked = data.doubt_text;
+        if (ev === "conversation") {
+          turnConv = data.id;
+          if (data.new && convId === myConv) { convId = data.id; setTitle(data.title); setConvHash(data.id); }
+          upsertConvo(data.id, data.title);
+        } else if (ev === "photo") {
           body.insertBefore(photoReadBox(data.question_text, data.diagram), chips);
           stage.lastElementChild.textContent = "Understanding your doubt…";
         } else if (ev === "tags") {
-          tags = data;
-          showChipsAndBanner(tags, chips, body, answer);
-          stage.lastElementChild.textContent = "Writing the answer…";
+          chips.replaceChildren();
+          body.querySelectorAll(".route-banner").forEach((x) => x.remove());
+          showChipsAndBanner(data, chips, body, answer);
+          if (stage.isConnected) stage.lastElementChild.textContent = "Writing the answer…";
+        } else if (ev === "status") {
+          if (stage.isConnected) stage.lastElementChild.textContent = data.text;
         } else if (ev === "delta") {
           if (stage.isConnected) stage.remove();
           text += data.text;
           if (!pending) { pending = true; requestAnimationFrame(paint); }
-        } else if (ev === "done") { done = data; }
-        else if (ev === "error") { failed = data.error; canRetry = data.retry !== false; }
+        } else if (ev === "done") { done = data; chatId = data.chat_id; }
+        else if (ev === "error") { failed = data.error; canRetry = data.retry !== false; chatId = data.chat_id || null; }
       }
     }
     if (!done && !failed) failed = "The answer was cut off. Please try again.";
   } catch (e) {
-    failed = e.message === "Failed to fetch" ? "Can't reach the server. Is python app.py still running?" : e.message;
+    if (e.name === "AbortError") stopped = true;
+    else failed = e.message === "Failed to fetch" ? "Can't reach the server. Is python app.py still running?" : e.message;
   }
 
   paint();
   answer.classList.remove("streaming");
   if (stage.isConnected) stage.remove();
-  if (failed && !text) {
+  const stillHere = turnConv !== null && convId === turnConv;
+  if (stopped && !text) {
+    body.append(el("p", "muted stopped-note", "Stopped."));
+  } else if (failed && !text) {
     const box = el("div", "error-box");
     box.append(el("span", null, failed));
     if (canRetry) {
       const retry = el("button", null, "Try again");
-      retry.addEventListener("click", () => { box.remove(); ask(question, am, photo); });
+      retry.addEventListener("click", () => {
+        if (chatBusy) return;
+        if (opts.regenerate) ask(question, null, { regenerate: true, am });
+        else { am.previousElementSibling && am.previousElementSibling.remove(); am.remove(); ask(question, photo); }
+      });
       box.append(retry);
     }
     body.append(box);
   } else {
-    if (failed) answer.append(el("p", "muted", "(" + failed + ")"));
-    chatHistory.push({ role: "user", text: asked }, { role: "ai", text });
-    body.append(answerFooter(text, done && done.chat_id, null, done ? `${done.model} · ${done.seconds}s` : ""));
+    if (stopped) answer.append(el("p", "muted stopped-note", "Stopped."));
+    else if (failed) answer.append(el("p", "muted", "(" + failed + ")"));
+    // A stopped answer is saved on the server, but its id comes only with "done": rate it after a reload
+    body.append(answerFooter(text, chatId, null, done ? `${done.model} · ${done.seconds}s` : ""));
   }
-  chatBusy = false;
-  $("#send-btn").classList.remove("busy");
-  $("#send-btn").disabled = !live;
-  scrollDown();
+  controller = null;
+  setBusy(false);
+  if (stillHere) { markLastAnswer(); scrollDown(); }
+  if (turnConv && (text || done)) upsertConvo(turnConv, (done && done.title) || undefined);
+  if (stopped) loadConvos();  // the server may have created the chat just before Stop
   $("#ask-input").focus();
 }
 
@@ -778,8 +1001,9 @@ function showChipsAndBanner(tags, chips, body, before) {
 
 function answerFooter(text, chatId, rated, metaText) {
   const foot = el("div", "msg-foot");
-  const btn = (html, label) => { const b = el("button"); b.innerHTML = html; b.setAttribute("aria-label", label); b.title = label; return b; };
-  const up = btn(ICON.up, "Helpful"), down = btn(ICON.down, "Not helpful"), copy = btn(ICON.copy + "<span>Copy</span>", "Copy answer");
+  const btn = (html, label, cls) => { const b = el("button", cls); b.type = "button"; b.innerHTML = html; b.setAttribute("aria-label", label); b.title = label; return b; };
+  const copy = btn(ICON.copy, "Copy answer"), up = btn(ICON.up, "Helpful"), down = btn(ICON.down, "Not helpful");
+  const regen = btn(ICON.regen, "Regenerate answer", "regen");
   const rate = (rating, b, silent) => {
     if (foot.dataset.rated || !chatId) return;
     foot.dataset.rated = rating;
@@ -792,16 +1016,17 @@ function answerFooter(text, chatId, rated, metaText) {
   up.addEventListener("click", () => rate("up", up));
   down.addEventListener("click", () => rate("down", down));
   copy.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(text); copy.querySelector("span").textContent = "Copied"; setTimeout(() => (copy.querySelector("span").textContent = "Copy"), 1500); } catch (e) { /* clipboard blocked */ }
+    try { await navigator.clipboard.writeText(text); copy.classList.add("picked"); copy.title = "Copied"; setTimeout(() => { copy.classList.remove("picked"); copy.title = "Copy answer"; }, 1500); } catch (e) { /* clipboard blocked */ }
   });
+  regen.addEventListener("click", () => { if (!chatBusy && convId) ask(null, null, { regenerate: true, am: foot.closest(".msg.ai") }); });
   const meta = el("span", "meta-r", metaText || "");
-  foot.append(up, down, copy, meta);
+  foot.append(copy, up, down, regen, meta);
   if (rated) rate(rated, rated === "up" ? up : down, true);
   if (!chatId) [up, down].forEach((x) => (x.disabled = true));
   return foot;
 }
 
-// Show the student's earlier chats when they come back
+// One saved turn of a conversation
 function renderSavedChat(c, container) {
   const q = c.has_image ? splitPhotoQuestion(c.question) : null;
   const um = userMessage(q ? q.note : c.question, c.has_image ? `/api/image?chat_id=${encodeURIComponent(c.id)}` : null);
@@ -818,21 +1043,13 @@ function renderSavedChat(c, container) {
   container.append(um, am);
 }
 
-async function loadMyHistory() {
-  try {
-    const res = await fetch("/api/history");
-    if (!res.ok) return;
-    const { chats } = await res.json();
-    if (!chats.length) return;
-    $("#chat-empty").style.display = "none";
-    const label = el("div", "chat-divider", "Your earlier chats");
-    $("#messages").append(label);
-    chats.forEach((c) => renderSavedChat(c, $("#messages")));
-    $("#messages").append(el("div", "chat-divider", "New questions"));
-    // Recent turns become context for follow-up questions
-    chats.slice(-3).forEach((c) => chatHistory.push({ role: "user", text: c.question }, { role: "ai", text: c.answer }));
-    requestAnimationFrame(() => scrollDown(true));
-  } catch (e) { /* history is a nice-to-have */ }
+// Open the chat named in the address (#c/12), e.g. after a reload
+function convFromHash() { const m = location.hash.match(/^#c\/(\d+)$/); return m ? +m[1] : null; }
+async function initConvos() {
+  await loadConvos();
+  const id = convFromHash();
+  if (id) openConvo(id);
+  window.addEventListener("hashchange", () => { const h = convFromHash(); if (h && h !== convId) openConvo(h); });
 }
 
 // ---------- Users & history (admin) ----------
@@ -954,6 +1171,6 @@ async function boot() {
   window.addEventListener("hashchange", route);
   document.body.classList.remove("booting");
   route();
-  loadMyHistory();
+  initConvos();
 }
 boot();

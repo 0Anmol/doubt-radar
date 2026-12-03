@@ -37,6 +37,8 @@ How to answer:
 - If the question is unclear or missing information (e.g. "Q14 of the DPP" without the
   question), say what you need and explain the general method meanwhile.
 - Never make up facts. If unsure, say so.
+- This is a conversation: use earlier messages for follow-ups ("aur simple samjhao", "why step 3?")
+  and don't repeat a full explanation the student already has.
 - Photo doubts: the student's message contains the question as read from their photo, marked
   [Photo of question], and the photo itself is attached. Trust the photo if the two disagree. If
   the student circled or marked a particular question, answer that one."""

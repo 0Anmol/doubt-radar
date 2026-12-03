@@ -6,6 +6,10 @@ questions, and a one-page dashboard turns it into decisions.
 
 ### Ask a doubt: the AI tutor
 
+The chat works like any chatbot: separate conversations in the sidebar (titled automatically, can be
+renamed or deleted), memory of earlier messages in the same chat for follow-ups, streamed answers with
+a **Stop** button, **Regenerate**, copy buttons, and Markdown with code blocks and tables.
+
 Students ask in English or Hinglish. The AI first triages the doubt, then answers step by step in
 the student's language, streamed live. Doubts it shouldn't answer alone are routed: hard ones and
 answer-key disputes are flagged for a teacher, app problems raise a tech-support ticket, and content

@@ -4,6 +4,10 @@ Roles
   admin    sees everything: chat, analytics, every user's chat history, can create accounts
   student  sees only the AI tutor chat and their own history
 
+Chats are grouped into conversations (like any chatbot): each conversation has a title and its own
+memory, so follow-up questions are answered in context. One row in `chats` is one turn: the
+student's message and the AI's answer.
+
 Create the first admin from the terminal (the password is typed privately, never echoed):
   python auth.py create-admin
 Other commands:
@@ -77,6 +81,26 @@ def _create_tables(con):
     # Photo doubts (added later): older databases get the column added in place
     if "image" not in [r[1] for r in con.execute("pragma table_info(chats)")]:
         con.execute("alter table chats add column image text")  # file name in data/uploads, or null
+    # Conversations (added later)
+    con.executescript("""
+        create table if not exists conversations (
+            id         integer primary key,
+            user_id    integer not null references users(id) on delete cascade,
+            title      text not null,
+            created_at integer not null,
+            updated_at integer not null
+        );
+        create index if not exists conversations_user_idx on conversations (user_id, updated_at);
+    """)
+    if "conversation_id" not in [r[1] for r in con.execute("pragma table_info(chats)")]:
+        con.execute("alter table chats add column conversation_id integer references conversations(id) on delete cascade")
+    con.execute("create index if not exists chats_conv_idx on chats (conversation_id, id)")
+    # Chats from before conversations existed: one "Earlier chats" conversation per user
+    for r in con.execute("""select user_id, min(created_at) as first, max(created_at) as last
+                            from chats where conversation_id is null group by user_id""").fetchall():
+        cid = con.execute("insert into conversations (user_id, title, created_at, updated_at) values (?, ?, ?, ?)",
+                          (r["user_id"], "Earlier chats", r["first"], r["last"])).lastrowid
+        con.execute("update chats set conversation_id = ? where user_id = ? and conversation_id is null", (cid, r["user_id"]))
     con.commit()
 
 
@@ -222,12 +246,21 @@ def chat_image(chat_id, user_id=None):
     return (path, IMAGE_MIME.get(os.path.splitext(name)[1])) if os.path.exists(path) else None
 
 
-def save_chat(user_id, question, answer, tags, model, seconds, image=None) -> int:
+def save_chat(user_id, conversation_id, question, answer, tags, model, seconds, image=None) -> int:
+    now = int(time.time())
     with db() as con:
-        cur = con.execute("""insert into chats (user_id, created_at, question, answer, tags, model, seconds, image)
-                             values (?, ?, ?, ?, ?, ?, ?, ?)""",
-                          (user_id, int(time.time()), question, answer, json.dumps(tags), model, seconds, image))
+        cur = con.execute("""insert into chats (user_id, conversation_id, created_at, question, answer, tags, model, seconds, image)
+                             values (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                          (user_id, conversation_id, now, question, answer, json.dumps(tags), model, seconds, image))
+        con.execute("update conversations set updated_at = ? where id = ?", (now, conversation_id))
         return cur.lastrowid
+
+
+def replace_answer(chat_id, answer, model, seconds):
+    """Regenerate: the new answer takes the old one's place (and its rating is cleared)."""
+    with db() as con:
+        con.execute("update chats set answer = ?, model = ?, seconds = ?, rating = null where id = ?",
+                    (answer, model, seconds, chat_id))
 
 
 def rate_chat(user_id, chat_id, rating) -> bool:
@@ -237,7 +270,7 @@ def rate_chat(user_id, chat_id, rating) -> bool:
 
 
 def chat_row(row):
-    return {"id": row["id"], "created_at": row["created_at"], "question": row["question"], "answer": row["answer"],
+    return {"id": row["id"], "conversation_id": row["conversation_id"], "created_at": row["created_at"], "question": row["question"], "answer": row["answer"],
             "tags": json.loads(row["tags"] or "{}"), "model": row["model"], "seconds": row["seconds"], "rating": row["rating"],
             "has_image": bool(row["image"])}
 
@@ -246,6 +279,88 @@ def chats_for(user_id, limit=50):
     with db() as con:
         rows = con.execute("select * from chats where user_id = ? order by created_at desc, id desc limit ?", (user_id, limit)).fetchall()
     return [chat_row(r) for r in reversed(rows)]
+
+
+# ---------- Conversations ----------
+TITLE_MAX = 80
+
+
+def clean_title(title: str) -> str:
+    title = " ".join(str(title or "").split())
+    return (title[:TITLE_MAX - 1] + "…") if len(title) > TITLE_MAX else title
+
+
+def create_conversation(user_id, title="New chat") -> dict:
+    now = int(time.time())
+    title = clean_title(title) or "New chat"
+    with db() as con:
+        cid = con.execute("insert into conversations (user_id, title, created_at, updated_at) values (?, ?, ?, ?)",
+                          (user_id, title, now, now)).lastrowid
+    return {"id": cid, "title": title, "created_at": now, "updated_at": now}
+
+
+def conversations_for(user_id, limit=200):
+    with db() as con:
+        rows = con.execute("""select c.id, c.title, c.created_at, c.updated_at, count(m.id) as turns
+                              from conversations c left join chats m on m.conversation_id = c.id
+                              where c.user_id = ? group by c.id having turns > 0
+                              order by c.updated_at desc, c.id desc limit ?""", (user_id, limit)).fetchall()
+    return [{k: r[k] for k in r.keys()} for r in rows]
+
+
+def get_conversation(user_id, conversation_id):
+    """The conversation and all its turns, only if user_id owns it. None otherwise."""
+    with db() as con:
+        conv = con.execute("select id, title, created_at, updated_at from conversations where id = ? and user_id = ?",
+                           (conversation_id, user_id)).fetchone()
+        if not conv:
+            return None
+        rows = con.execute("select * from chats where conversation_id = ? order by id", (conversation_id,)).fetchall()
+    return {**{k: conv[k] for k in conv.keys()}, "chats": [chat_row(r) for r in rows]}
+
+
+def conversation_turns(conversation_id, before_id=None, limit=10):
+    """The last `limit` turns as model context: [{role: user|ai, text}], oldest first."""
+    with db() as con:
+        sql, args = "select question, answer from chats where conversation_id = ? and answer != ''", [conversation_id]
+        if before_id is not None:
+            sql, args = sql + " and id < ?", args + [before_id]
+        rows = con.execute(sql + " order by id desc limit ?", args + [limit]).fetchall()
+    out = []
+    for r in reversed(rows):
+        out += [{"role": "user", "text": r["question"]}, {"role": "ai", "text": r["answer"]}]
+    return out
+
+
+def last_chat(user_id, conversation_id):
+    with db() as con:
+        row = con.execute("select * from chats where conversation_id = ? and user_id = ? order by id desc limit 1",
+                          (conversation_id, user_id)).fetchone()
+    return chat_row(row) if row else None
+
+
+def rename_conversation(user_id, conversation_id, title) -> bool:
+    title = clean_title(title)
+    if not title:
+        return False
+    with db() as con:
+        return con.execute("update conversations set title = ? where id = ? and user_id = ?",
+                           (title, conversation_id, user_id)).rowcount == 1
+
+
+def delete_conversation(user_id, conversation_id) -> bool:
+    """Deletes the conversation, its turns and their photos."""
+    with db() as con:
+        images = [r["image"] for r in con.execute("select image from chats where conversation_id = ? and user_id = ? and image is not null",
+                                                  (conversation_id, user_id))]
+        con.execute("delete from chats where conversation_id = ? and user_id = ?", (conversation_id, user_id))
+        ok = con.execute("delete from conversations where id = ? and user_id = ?", (conversation_id, user_id)).rowcount == 1
+    for name in images:
+        try:
+            os.remove(os.path.join(UPLOADS, os.path.basename(name)))
+        except OSError:
+            pass
+    return ok
 
 
 def users_overview():

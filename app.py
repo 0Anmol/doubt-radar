@@ -11,9 +11,15 @@ Who can see what
 Endpoints (JSON unless noted)
   POST /api/login {username, password}       POST /api/signup {username, password}   POST /api/logout
   GET  /api/me                                -> current user + whether the AI is available
-  GET  /api/history                           -> your own past chats
-  POST /api/ask {question, history, image?}   -> Server-Sent Events: [photo], tags, delta..., done (chat saved)
-                                                 image = {mime, data: base64}; question is optional with a photo
+  GET  /api/conversations                     -> your conversations, newest first
+  GET  /api/conversation?id=N                 -> one of your conversations with all its turns
+  POST /api/conversations/rename {id, title}  POST /api/conversations/delete {id}
+  POST /api/ask {question, conversation_id?, image?, regenerate?}
+       -> Server-Sent Events: conversation, [photo], tags, status..., delta..., done (turn saved)
+          No conversation_id starts a new conversation (titled from the triage summary).
+          image = {mime, data: base64}; question is optional with a photo.
+          regenerate = true answers the conversation's last question again and replaces that answer.
+          Closing the connection stops the answer; what was written so far is kept.
   GET  /api/image?chat_id=N                   -> the photo of one of your chats (admins: any chat)
   POST /api/feedback {chat_id, rating}        -> 👍/👎 on one of your answers
   admin only:
@@ -98,13 +104,7 @@ else:
     tag_fn = model = answer_fn = answer_model = read_fn = None
 
 
-def clean_history(history):
-    """Keep the last 6 turns, only well-formed text, so a long chat stays cheap and fast."""
-    out = []
-    for m in history[-6:] if isinstance(history, list) else []:
-        if isinstance(m, dict) and m.get("role") in ("user", "ai") and isinstance(m.get("text"), str) and m["text"].strip():
-            out.append({"role": m["role"], "text": m["text"][:4000]})
-    return out
+CONTEXT_TURNS = 10  # earlier turns of the conversation the model sees: enough for follow-ups, still fast
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -183,8 +183,15 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(401, {"error": "Please log in."})
             if path == "/api/me":
                 return self.send_json(200, {"user": user, "ai": {"live": bool(tag_fn), "photos": bool(read_fn), "model": model, "answer_model": answer_model}})
-            if path == "/api/history":
-                return self.send_json(200, {"chats": auth.chats_for(user["id"])})
+            if path == "/api/conversations":
+                return self.send_json(200, {"conversations": auth.conversations_for(user["id"])})
+            if path == "/api/conversation":
+                try:
+                    cid = int(parse_qs(url.query).get("id", [""])[0])
+                except ValueError:
+                    return self.send_json(400, {"error": "id must be a number"})
+                conv = auth.get_conversation(user["id"], cid)
+                return self.send_json(200, conv) if conv else self.send_json(404, {"error": "Conversation not found."})
             if path == "/api/image":
                 return self.send_image(url, user)
             if user["role"] != "admin":
@@ -252,6 +259,13 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(401, {"error": "Please log in."})
         if path == "/api/feedback":
             return self.feedback(user, body)
+        if path in ("/api/conversations/rename", "/api/conversations/delete"):
+            cid = body.get("id")
+            if not isinstance(cid, int):
+                return self.send_json(400, {"error": "Send the conversation id."})
+            ok = (auth.rename_conversation(user["id"], cid, str(body.get("title", ""))) if path.endswith("rename")
+                  else auth.delete_conversation(user["id"], cid))
+            return self.send_json(200, {"ok": True}) if ok else self.send_json(404, {"error": "Conversation not found."})
         if path == "/api/admin/users":
             if user["role"] != "admin":
                 return self.send_json(403, {"error": "Admins only."})
@@ -266,22 +280,40 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(403, {"error": "Admins only."})
         if not tag_fn:
             return self.send_json(503, {"error": "No API key set on the server. Set GEMINI_API_KEY and restart app.py."})
-        text = str(body.get("text") or body.get("question") or "").strip()
+        if path == "/api/ask":
+            return self.start_ask(user, body)
+        text = str(body.get("text") or "").strip()
+        if not 3 <= len(text) <= 1000:
+            return self.send_json(400, {"error": "Write a doubt between 3 and 1000 characters."})
+        return self.tag(text)
+
+    def start_ask(self, user, body):
+        """Check an /api/ask request, then stream the answer."""
+        conv = None
+        cid = body.get("conversation_id")
+        if cid is not None:
+            conv = auth.get_conversation(user["id"], cid) if isinstance(cid, int) else None
+            if not conv:
+                return self.send_json(404, {"error": "Conversation not found. Start a new chat."})
+        regen = None
+        if body.get("regenerate"):
+            regen = auth.last_chat(user["id"], cid) if conv else None
+            if not regen:
+                return self.send_json(400, {"error": "Nothing to regenerate."})
+        text = str(body.get("question") or "").strip()
         image = None
-        if path == "/api/ask" and body.get("image") is not None:
+        if body.get("image") is not None:
             try:
                 image = vision.decode_image(body["image"])
             except vision.BadImage as e:
                 return self.send_json(400, {"error": str(e)})
         if image and len(text) > 1000:
             return self.send_json(400, {"error": "Keep the note with your photo under 1000 characters."})
-        if not image and not 3 <= len(text) <= 1000:
+        if not regen and not image and not 3 <= len(text) <= 1000:
             return self.send_json(400, {"error": "Write a doubt between 3 and 1000 characters."})
-        if path == "/api/tag":
-            return self.tag(text)
         if over_limit(user["id"]):
             return self.send_json(429, {"error": f"You've asked {MAX_PER_HOUR} questions this hour. Please take a short break and try again later."})
-        return self.ask(user, text, clean_history(body.get("history")), image)
+        return self.ask(user, text, conv, image, regen)
 
     def login_or_signup(self, path, body):
         username = str(body.get("username", "")).strip()
@@ -304,39 +336,62 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(502, {"error": f"AI request failed: {e}"})
         return self.send_json(200, {"tags": tags, "model": model, "seconds": round(time.time() - start, 1)})
 
-    def ask(self, user, question, history, image=None):
-        """Stream: [what we read from the photo], the triage tags, the answer in small pieces, then 'done'.
-        Saves the chat. A photo doubt is turned into text first, so triage, history and analytics treat it
-        like a typed doubt; the tutor also gets the photo itself."""
+    def ask(self, user, question, conv, image=None, regen=None):
+        """Stream one turn: conversation, [what we read from the photo], the triage tags, status updates,
+        the answer in small pieces, then 'done'. The turn is saved, even if the student stops it early.
+        A photo doubt is turned into text first, so triage, memory and analytics treat it like a typed one."""
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.end_headers()
         start = time.time()
-        answer = ""
+        answer, tags, saved = "", None, False
+
+        def save():
+            nonlocal saved
+            if saved or not answer.strip() or tags is None:
+                return None
+            saved = True
+            seconds = round(time.time() - start, 1)
+            if regen:
+                auth.replace_answer(regen["id"], answer, answer_model, seconds)
+                return regen["id"], seconds
+            stored = auth.save_image(*image) if image else None
+            return auth.save_chat(user["id"], conv["id"], question, answer, tags, answer_model, seconds, stored), seconds
+
         try:
-            if image:
-                read = read_fn(image[0], image[1], question)
-                if not read.readable or not read.question_text.strip():
-                    why = (read.problem or "I couldn't find a question in it").strip().rstrip(".")
-                    return self.sse("error", {"error": f"I couldn't read your photo: {why}. Please send a clearer, "
-                                                       "well-lit photo of just the question, or type it out.", "retry": False})
-                question = vision.photo_doubt_text(question, read)
-                self.sse("photo", {"question_text": read.question_text, "diagram": read.diagram, "doubt_text": question})
-            # Follow-ups like "aur simple samjhao" make no sense alone, so the tagger also sees the
-            # previous question, clearly marked as context. It tags only the NEW message.
-            prev = history[-2]["text"] if len(history) >= 2 and history[-2]["role"] == "user" else ""
-            to_tag = f"[Previous question, context only: {prev[:500]}]\nNew message to tag: {question}" if prev else question
-            tags = tag_fn(to_tag).model_dump()
-            self.sse("tags", tags)
+            if conv:
+                self.sse("conversation", {"id": conv["id"], "title": conv["title"], "new": False})
+            if regen:
+                question, tags = regen["question"], regen["tags"]
+                history = auth.conversation_turns(conv["id"], before_id=regen["id"], limit=CONTEXT_TURNS)
+                self.sse("tags", tags)
+            else:
+                history = auth.conversation_turns(conv["id"], limit=CONTEXT_TURNS) if conv else []
+                if image:
+                    read = read_fn(image[0], image[1], question)
+                    if not read.readable or not read.question_text.strip():
+                        why = (read.problem or "I couldn't find a question in it").strip().rstrip(".")
+                        return self.sse("error", {"error": f"I couldn't read your photo: {why}. Please send a clearer, "
+                                                           "well-lit photo of just the question, or type it out.", "retry": False})
+                    question = vision.photo_doubt_text(question, read)
+                    self.sse("photo", {"question_text": read.question_text, "diagram": read.diagram, "doubt_text": question})
+                # Follow-ups like "aur simple samjhao" make no sense alone, so the tagger also sees the
+                # previous question, clearly marked as context. It tags only the NEW message.
+                prev = history[-2]["text"] if len(history) >= 2 else ""
+                to_tag = f"[Previous question, context only: {prev[:500]}]\nNew message to tag: {question}" if prev else question
+                tags = tag_fn(to_tag).model_dump()
+                if conv is None:  # a new chat: named after the triage summary, like other chatbots do
+                    conv = auth.create_conversation(user["id"], tags.get("summary") or question)
+                    self.sse("conversation", {"id": conv["id"], "title": conv["title"], "new": True})
+                self.sse("tags", tags)
             for piece in answer_fn(question, history, tags, image):
                 answer += piece
                 self.sse("delta", {"text": piece})
-            seconds = round(time.time() - start, 1)
-            saved = auth.save_image(*image) if image else None
-            chat_id = auth.save_chat(user["id"], question, answer, tags, answer_model, seconds, saved)
-            self.sse("done", {"seconds": seconds, "model": answer_model, "chat_id": chat_id})
+            chat_id, seconds = save() or (None, 0)
+            self.sse("done", {"seconds": seconds, "model": answer_model, "chat_id": chat_id,
+                              "conversation_id": conv and conv["id"], "title": conv and conv["title"]})
         except (BrokenPipeError, ConnectionResetError):
-            pass  # the student closed the tab
+            save()  # the student pressed Stop or closed the tab: keep what was written so far
         except BaseException as e:
             msg = str(e)
             if isinstance(e, tutor.TutorBusy) or "503" in msg or "429" in msg or "UNAVAILABLE" in msg:
@@ -345,7 +400,9 @@ class Handler(SimpleHTTPRequestHandler):
                 msg = "Something went wrong while answering. Please try again."
                 print(f"  ask error: {e}", flush=True)  # full detail stays in the terminal
             try:
-                self.sse("error", {"error": msg})
+                result = save()  # a half-written answer is still worth keeping
+                self.sse("error", {"error": msg, "chat_id": result and result[0],
+                                   "conversation_id": conv and conv["id"], "title": conv and conv["title"]})
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
